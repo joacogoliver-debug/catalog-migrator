@@ -762,9 +762,40 @@ def nombres_archivos():
     }
 
 
-def leeme():
-    """El _LEEME.txt del ZIP. El texto vive en `i18n.py`, en los dos idiomas."""
-    return T("paq.leeme", **{k: v for k, v in nombres_archivos().items()})
+def nombre_plantilla(formato):
+    """El nombre con que la plantilla de la distribuidora nueva, ya llena,
+    queda en la raíz del ZIP. La extensión es la del archivo que subió el
+    usuario: se le devuelve el mismo formato."""
+    return f"{T('paq.f_plantilla')}.{'xlsx' if formato == 'xlsx' else 'csv'}"
+
+
+def leeme_plantilla(formato, original, sin_dato):
+    """La sección del LEEME sobre la plantilla llena: qué es ese archivo y,
+    sobre todo, qué columnas quedaron sin dato, que son las que hay que
+    completar antes de cargarlo. `original` es el nombre del archivo que subió
+    el usuario y `sin_dato`, los encabezados de las columnas sin mapear."""
+    texto = T(
+        "paq.leeme_plantilla",
+        archivo=nombre_plantilla(formato),
+        original=original or "-",
+        ingesta_xlsx=nombres_archivos()["ingesta_xlsx"],
+    )
+    if sin_dato:
+        texto += "\n" + T("paq.leeme_plantilla_sin_dato") + "\n\n"
+        # En un renglón cada uno: un encabezado de Excel puede traer un salto
+        # de línea adentro de la celda.
+        texto += "".join(f"  - {' '.join(h.split())}\n" for h in sin_dato)
+    return texto
+
+
+def leeme(plantilla=None):
+    """El _LEEME.txt del ZIP. El texto vive en `i18n.py`, en los dos idiomas.
+
+    `plantilla` es lo que arma `plantilla.para_el_paquete` cuando el usuario
+    eligió la planilla de su distribuidora nueva: trae su propia sección.
+    """
+    texto = T("paq.leeme", **{k: v for k, v in nombres_archivos().items()})
+    return texto + "\n" + plantilla["leeme"] if plantilla else texto
 
 
 # ============================================================
@@ -852,11 +883,20 @@ def build_zip(
     log=print,
     avance=None,
     diag=None,
+    plantilla=None,
+    mapeo_guardado=None,
 ):
     """Arma el ZIP del entregable en `out_path`. Devuelve (ruta, bytes).
 
     `diag` es el diagnóstico del relevamiento, para el reporte (ver
     `_bloque_listado`). Sin él, el reporte sale como siempre.
+
+    `plantilla` es la planilla de la distribuidora nueva, ya llena (lo que
+    devuelve `plantilla.para_el_paquete`: nombre, contenido y su sección del
+    LEEME): va en la raíz, al lado de la hoja de ingesta, que se genera igual.
+    Este módulo no la arma, sólo la guarda: `plantilla.py` depende de éste, y
+    no al revés. `mapeo_guardado` es el mapeo de sus columnas, que viaja en el
+    relevamiento guardado para no rehacerlo al reabrirlo.
 
     `avance(hechos, total)` se llama después de cada producto, para la barra.
 
@@ -869,7 +909,9 @@ def build_zip(
     with zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED, allowZip64=True) as z:
         # Los .txt van con BOM (utf-8-sig): los abre gente en Windows y sin BOM
         # algunos editores viejos muestran los acentos rotos.
-        z.writestr(entrada_zip(raiz, F["leeme"]), leeme().encode("utf-8-sig"))
+        # La plantilla va con las planillas: sin ellas no hay a qué acompañar.
+        con_plantilla = plantilla if incluir_planilla else None
+        z.writestr(entrada_zip(raiz, F["leeme"]), leeme(con_plantilla).encode("utf-8-sig"))
         z.writestr(
             entrada_zip(raiz, F["reporte"]),
             reporte_texto(productos, artista, entorno, con_tidal, diag).encode("utf-8-sig"),
@@ -880,7 +922,12 @@ def build_zip(
         # poco y es lo único del paquete que la app puede volver a leer.
         from . import instantanea
 
-        z.writestr(entrada_zip(raiz, F["instantanea"]), instantanea.volcar(productos, artista, diag))
+        # El mapeo elegido viaja con el relevamiento. La plantilla misma no:
+        # es un archivo de la distribuidora, y se vuelve a subir.
+        z.writestr(
+            entrada_zip(raiz, F["instantanea"]),
+            instantanea.volcar(productos, artista, diag, plantilla=mapeo_guardado),
+        )
 
         # La validación va siempre: es lo que evita que la entrega se rechace.
         from . import validar as V
@@ -904,6 +951,12 @@ def build_zip(
             # más en la raíz, cuando no hace falta, es uno más que abrir.
             if hay_que_pedir(productos):
                 z.writestr(entrada_zip(raiz, F["pedido"]), hoja_pedido_bytes(productos, artista))
+            # La plantilla de la distribuidora nueva, llena. Además de la hoja
+            # de ingesta, no en su lugar: la hoja es la referencia completa, y
+            # la plantilla trae sólo las columnas que esa distribuidora pide.
+            if con_plantilla:
+                z.writestr(entrada_zip(raiz, con_plantilla["nombre"]), con_plantilla["contenido"])
+                log(T("paq.log_plantilla", archivo=con_plantilla["nombre"]))
 
         for n, p in enumerate(productos, 1):
             if avance:

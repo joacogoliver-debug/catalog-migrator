@@ -60,8 +60,11 @@ const S = {
   importElegidos: new Set(),
   importElecciones: {},     // ítem ambiguo -> el ISRC que se eligió
   comparacion: null,        // el resultado de comparar con un relevamiento guardado
+  plantilla: null,          // la planilla de la distribuidora nueva recién leída, con el mapeo a la vista
+  plantillaMapeo: {},       // posición de la columna -> el dato elegido; '' es «no la tengo»
+  plantillaAvisos: [],      // lo que la lista de la plantilla no admite, de la última que se eligió
   archivoPara: '',          // para qué se abrió el selector de archivos
-  leyendo: '',              // se está leyendo un archivo: 'importar' | 'comparar' | 'abrir'
+  leyendo: '',              // se está leyendo un archivo: 'importar' | 'comparar' | 'abrir' | 'plantilla'
   hecho: '',                // lo que se acaba de aplicar, dicho en una línea
   errorHerramienta: '',     // el error de la última herramienta, al lado de sus botones
   tidal: null,
@@ -419,7 +422,7 @@ function hayFiltro() {
 
 const ATRIBUTOS_FOCO = [
   'data-distrib', 'data-prod', 'data-opcion-check', 'data-modo', 'data-expandir', 'data-ir-paso', 'data-alcance',
-  'data-item', 'data-dato', 'data-accion',
+  'data-item', 'data-dato', 'data-columna', 'data-accion',
 ];
 
 function tomarFoco() {
@@ -1314,9 +1317,10 @@ function celdaUpc(p) {
 
 /* ------------------------------------------------------------ herramientas del paso 2 */
 
-/** Las tres cosas que se pueden hacer con el catálogo además de mirarlo:
- *  traer los códigos de la distribuidora actual, cargar lo que ninguna fuente
- *  trae, y comparar con un relevamiento anterior. */
+/** Lo que se puede hacer con el catálogo además de mirarlo: traer los códigos
+ *  de la distribuidora actual, cargar lo que ninguna fuente trae, llenar la
+ *  planilla que pide la distribuidora nueva, y comparar con un relevamiento
+ *  anterior. */
 function herramientas() {
   const ocupado = !!S.leyendo;
   const boton = (para, texto) =>
@@ -1326,13 +1330,16 @@ function herramientas() {
     <div class="row row-wrap">
       ${boton('importar', T('herr.importar'))}
       <button type="button" class="btn btn-secondary btn-sm" data-accion="abrir-datos" aria-expanded="${S.datosAbierto}">${esc(T('herr.datos'))}</button>
+      ${boton('plantilla', T('herr.plantilla'))}
       ${boton('comparar', T('herr.comparar'))}
     </div>
     ${selectorDeArchivo()}
     ${S.errorHerramienta ? alerta('danger', 'error', esc(S.errorHerramienta)) : ''}
     ${S.hecho ? alerta('ok', 'ok', esc(S.hecho), 'status') : ''}
+    ${estadoPlantilla()}
     ${S.importacion ? panelImportacion() : ''}
     ${S.datosAbierto ? panelDatos() : ''}
+    ${S.plantilla ? panelPlantilla() : ''}
     ${S.comparacion ? panelComparacion() : ''}
   </div>`;
 }
@@ -1418,6 +1425,142 @@ function panelImportacion() {
     </div>
     ${r.conflicto || r.ambiguo ? `<p class="small muted mt-3">${esc(T('imp.nota_decisiones'))}</p>` : ''}
   </div>`;
+}
+
+/* ---- la planilla de la distribuidora nueva ---- */
+
+/* La marca de lo que falta, tal como va en los archivos (`paquete.MARCA_COMPLETAR`). */
+const MARCA_COMPLETAR = '<<COMPLETAR>>';
+
+/** Guarda la plantilla que leyó el servidor y arranca el mapeo con lo que
+ *  propone: lo que reconoció con seguridad, o lo que ya se había elegido. */
+function adoptarPlantilla(prop) {
+  S.plantilla = prop;
+  S.plantillaMapeo = {};
+  for (const c of prop.columnas) S.plantillaMapeo[c.indice] = c.dato || '';
+}
+
+/** Lo que va a llevar una columna, dicho con el valor del primer tema: se
+ *  elige mejor viendo «2019-03-01» que leyendo «Release Date». */
+function muestraDeColumna(pl, dato) {
+  const nota = (texto) => `<span class="nota">${esc(texto)}</span>`;
+  if (!dato) return `<span class="mono">${esc(MARCA_COMPLETAR)}</span>${nota(T('pla.va_marcada'))}`;
+  if ((pl.del_paquete || []).includes(dato)) return nota(T('pla.al_armar'));
+  const v = (pl.muestra || {})[dato];
+  if (v === undefined) return '';
+  if (v === '') return nota(T('pla.vacio'));
+  if (v === MARCA_COMPLETAR) return `<span class="mono">${esc(v)}</span>${nota(T('pla.sin_valor'))}`;
+  return `<span class="mono">${esc(v)}</span>`;
+}
+
+/** El mapeo de la plantilla: una fila por columna, con el dato que la llena.
+ *  Los encabezados, los valores de sus listas y el nombre del archivo vienen
+ *  de un archivo de afuera: todo pasa por esc(). */
+function panelPlantilla() {
+  const pl = S.plantilla;
+  const datoDe = (c) => S.plantillaMapeo[c.indice] || '';
+  const conDato = pl.columnas.filter((c) => datoDe(c)).length;
+
+  const filas = pl.columnas.map((c) => {
+    const dato = datoDe(c);
+    // Los candidatos, primero: cuando el encabezado puede ser dos cosas, son
+    // lo que casi seguro se va a elegir.
+    const candidatos = (c.candidatos || []).filter((d) => pl.datos.includes(d));
+    const orden = [...candidatos, ...pl.datos.filter((d) => !candidatos.includes(d))];
+    const notas = [];
+    if (!dato && candidatos.length) {
+      notas.push(T(candidatos.length === 1 ? 'pla.puede_ser_uno' : 'pla.puede_ser', { datos: candidatos.join(' · ') }));
+    }
+    if (dato && c.origen === 'guardado' && dato === c.dato) notas.push(T('pla.guardado'));
+    if (c.con_lista) {
+      notas.push(c.valores.length ? T('pla.lista', { valores: c.valores.slice(0, 12).join(' · ') }) : T('pla.lista_sin_leer'));
+    }
+    return `
+    <tr>
+      <td class="col-plantilla">${esc(c.encabezado)}</td>
+      <td>
+        <select class="input select-dato" data-columna="${esc(c.indice)}" aria-label="${esc(T('pla.aria_dato', { columna: c.encabezado }))}">
+          <option value="" ${dato ? '' : 'selected'}>${esc(T('pla.no_la_tengo'))}</option>
+          ${orden.map((d) => `<option value="${esc(d)}" ${d === dato ? 'selected' : ''}>${esc(d)}</option>`).join('')}
+        </select>
+        ${notas.map((n) => `<span class="nota">${esc(n)}</span>`).join('')}
+      </td>
+      <td>${muestraDeColumna(pl, dato)}</td>
+    </tr>`;
+  }).join('');
+
+  // Las columnas elegidas cuyo valor va con las palabras de la app.
+  const conVocabulario = pl.columnas
+    .filter((c) => (pl.con_vocabulario || []).includes(datoDe(c))).map((c) => c.encabezado);
+  const debajo = pl.filas_debajo || 0;
+  const hojas = pl.hojas || [];
+  const leida = {
+    fila: `<span class="n">${num(pl.fila)}</span>`, hoja: esc(pl.hoja),
+    columnas: `<span class="n">${num(pl.columnas.length)}</span>`, con: `<span class="n">${num(conDato)}</span>`,
+  };
+  return `
+  <div class="panel panel-herramienta" role="region" aria-label="${esc(T('herr.plantilla'))}">
+    <h3>${esc(T('pla.titulo', { archivo: pl.nombre || T('pla.sin_nombre') }))}</h3>
+    <p class="small muted">${esc(T('pla.bajada'))}</p>
+    <p class="small muted">${T(pl.hoja ? 'pla.leida_hoja' : 'pla.leida', leida)}</p>
+    <div class="tabla-plantilla mt-3">
+      <table class="sub">
+        <thead><tr>
+          <th scope="col">${esc(T('pla.col_plantilla'))}</th>
+          <th scope="col">${esc(T('pla.col_dato'))}</th>
+          <th scope="col">${esc(T('pla.col_muestra', { tema: pl.tema || '' }))}</th>
+        </tr></thead>
+        <tbody>${filas}</tbody>
+      </table>
+    </div>
+    ${conVocabulario.length ? `<p class="small muted mt-3">${esc(T('pla.vocabulario', { columnas: conVocabulario.slice(0, 12).join(' · ') }))}</p>` : ''}
+    ${debajo ? `<p class="small muted mt-3">${esc(T(debajo === 1 ? 'pla.filas_debajo_uno' : 'pla.filas_debajo', { n: num(debajo) }))}</p>` : ''}
+    ${(pl.se_pierde || []).includes('listas') ? `<p class="small muted mt-3">${esc(T('pla.pierde_listas'))}</p>` : ''}
+    ${(pl.se_pierde || []).includes('formato') ? `<p class="small muted mt-3">${esc(T('pla.pierde_formato'))}</p>` : ''}
+    <details class="grupo-importacion">
+      <summary><strong>${esc(T('pla.otra_fila'))}</strong> <span class="muted">${esc(T('pla.otra_fila_detalle'))}</span></summary>
+      <div class="form-plantilla">
+        ${hojas.length > 1 ? `
+        <div class="field"><label for="plantilla-hoja">${esc(T('pla.hoja'))}</label>
+          <select class="input" id="plantilla-hoja">${hojas.map((h) => `<option value="${esc(h)}" ${h === pl.hoja ? 'selected' : ''}>${esc(h)}</option>`).join('')}</select></div>` : ''}
+        <div class="field"><label for="plantilla-fila">${esc(T('pla.fila'))}</label>
+          <input class="input" id="plantilla-fila" type="number" min="1" max="50000" step="1" value="${esc(pl.fila)}" /></div>
+        <button type="button" class="btn btn-secondary btn-sm" data-accion="releer-plantilla">${esc(T('pla.releer'))}</button>
+      </div>
+    </details>
+    <div class="row row-wrap mt-4">
+      <button type="button" class="btn btn-primary" data-accion="aplicar-plantilla">${esc(T('pla.aplicar'))}</button>
+      <button type="button" class="btn btn-ghost" data-accion="descartar-plantilla">${esc(T('imp.descartar'))}</button>
+    </div>
+  </div>`;
+}
+
+/** La plantilla que ya quedó elegida, en un renglón siempre a la vista: es lo
+ *  que avisa que el paquete va a traer un archivo más. */
+function estadoPlantilla() {
+  const pl = (S.catalogo && S.catalogo.plantilla) || {};
+  if (S.plantilla) return '';   // se está eligiendo el mapeo: el panel ya lo dice
+  if (pl.elegida) {
+    const e = pl.elegida;
+    const avisos = (S.plantillaAvisos || []).map((a) => `<li>${esc(T('pla.fuera_de_lista', {
+      columna: a.encabezado, valores: (a.valores || []).join(' · '),
+    }))}</li>`).join('');
+    return `
+    <div class="estado-plantilla">
+      <p>${T('pla.elegida', {
+        archivo: `<strong>${esc(e.nombre || T('pla.sin_nombre'))}</strong>`,
+        con: `<span class="n">${num(e.con_dato)}</span>`, total: `<span class="n">${num(e.columnas)}</span>`,
+      })}
+        <button type="button" class="link-inline" data-accion="cambiar-plantilla">${esc(T('pla.cambiar'))}</button>
+        <button type="button" class="link-inline" data-accion="quitar-plantilla">${esc(T('pla.quitar'))}</button></p>
+      ${(e.sin_dato || []).length ? `<p class="small muted">${esc(T('pla.sin_dato', { columnas: e.sin_dato.slice(0, 12).join(' · ') }))}</p>` : ''}
+      ${avisos ? `<ul class="small avisos-plantilla">${avisos}</ul>` : ''}
+    </div>`;
+  }
+  if (pl.recordada) {
+    return `<p class="small muted estado-plantilla">${esc(T('pla.recordada', { archivo: pl.recordada.nombre || T('pla.sin_nombre') }))}</p>`;
+  }
+  return '';
 }
 
 function mmss(segundos) {
@@ -1555,7 +1698,9 @@ async function archivoElegido(archivo) {
   const para = S.archivoPara;
   if (!archivo || !para) return;
   S.errorHerramienta = ''; S.hecho = '';
-  if (archivo.size > TOPE_ARCHIVO) { S.errorHerramienta = T('herr.muy_grande'); render(); return; }
+  if (archivo.size > TOPE_ARCHIVO) {
+    S.errorHerramienta = T(para === 'plantilla' ? 'pla.muy_grande' : 'herr.muy_grande'); render(); return;
+  }
   S.leyendo = para; render();
   try {
     const cuerpo = { nombre: archivo.name || '', contenido: await leerEnBase64(archivo) };
@@ -1565,6 +1710,8 @@ async function archivoElegido(archivo) {
       S.importacion = imp;
       S.importElegidos = new Set(imp.elegidos || []);
       S.importElecciones = {};
+    } else if (para === 'plantilla') {
+      adoptarPlantilla(await api('/api/plantilla', cuerpo, 120000));
     } else if (para === 'comparar') {
       S.comparacion = await api('/api/comparar', cuerpo, 120000);
     } else if (para === 'abrir') {
@@ -1576,6 +1723,19 @@ async function archivoElegido(archivo) {
     S.errorHerramienta = e.message;
   }
   S.leyendo = ''; S.archivoPara = '';
+  render();
+}
+
+/** Le pide al servidor la plantilla que ya tiene, leída de otra manera (ver
+ *  `releer-plantilla`), y deja el mapeo a la vista. */
+async function pedirPlantilla(cuerpo) {
+  S.hecho = '';
+  try {
+    adoptarPlantilla(await api('/api/plantilla', { catalogo_id: S.catalogo.catalogo_id, ...cuerpo }, 120000));
+    S.errorHerramienta = '';
+  } catch (e) {
+    S.errorHerramienta = e.message;
+  }
   render();
 }
 
@@ -1620,7 +1780,7 @@ function vistaPaso3() {
       <div class="seccion-etiqueta"><h2>${esc(T('paso3.contenido'))}</h2></div>
 
       <div class="opciones">
-        ${opcion('planilla', 'planilla', o.planilla, false, T('paso3.planilla'), esc(T('paso3.planilla_detalle')))}
+        ${opcion('planilla', 'planilla', o.planilla, false, T('paso3.planilla'), esc(T('paso3.planilla_detalle')) + plantillaEnElPaquete())}
 
         ${opcion('portadas', 'imagen', o.portadas, false, T('paso3.portadas'), esc(T('paso3.portadas_detalle')))}
 
@@ -1643,6 +1803,13 @@ function vistaPaso3() {
       </div>
     </div>
   </div>`;
+}
+
+/** En el paso 3, que la plantilla elegida va con las planillas: sin esto el
+ *  paquete trae un archivo más y nada lo anunció. */
+function plantillaEnElPaquete() {
+  const elegida = S.catalogo && S.catalogo.plantilla && S.catalogo.plantilla.elegida;
+  return elegida ? ` <span class="sub-plantilla">${esc(T('paso3.con_plantilla', { archivo: elegida.archivo }))}</span>` : '';
 }
 
 /** Una opción de descarga. Es una fila de una lista, no una tarjeta: tres cajas
@@ -1746,6 +1913,7 @@ function vistaPaso4() {
             avisos: `<span class="n${v.resumen.avisos ? ' atencion' : ''}">${esc(T(v.resumen.avisos === 1 ? 'comun.n_avisos_uno' : 'comun.n_avisos', { n: v.resumen.avisos }))}</span>`,
           })}
         </p>
+        ${r.plantilla ? `<p class="lectura">${esc(T('paso4.con_plantilla', { archivo: r.plantilla }))}</p>` : ''}
       </div>
     </div>
 
@@ -2140,6 +2308,61 @@ const ACCIONES = {
   'descartar-importacion'() { S.importacion = null; S.errorHerramienta = ''; render(); },
   'cerrar-comparacion'() { S.comparacion = null; render(); },
 
+  /* ---- la planilla de la distribuidora nueva ---- */
+
+  async 'aplicar-plantilla'() {
+    const pl = S.plantilla;
+    if (!pl) return;
+    try {
+      const r = await api('/api/plantilla/aplicar', {
+        catalogo_id: S.catalogo.catalogo_id, id: pl.id, mapeo: S.plantillaMapeo,
+      }, 120000);
+      S.catalogo.plantilla = r.plantilla;
+      S.plantillaAvisos = r.fuera_de_lista || [];
+      // El paquete que se hubiera armado antes no trae la plantilla.
+      S.resultado = null; S.guardado = null;
+      S.hecho = T('pla.hecho');
+      S.plantilla = null; S.errorHerramienta = '';
+    } catch (e) {
+      S.errorHerramienta = e.message;
+    }
+    render();
+  },
+
+  'descartar-plantilla'() { S.plantilla = null; S.errorHerramienta = ''; render(); },
+
+  /** Vuelve a leer la plantilla que ya está en el servidor: con otra fila de
+   *  encabezados u otra hoja, o la elegida, para cambiarle el mapeo. */
+  async 'releer-plantilla'() {
+    const pl = S.plantilla;
+    if (!pl) return;
+    const campoFila = $('#plantilla-fila'), campoHoja = $('#plantilla-hoja');
+    const hoja = campoHoja ? campoHoja.value : pl.hoja;
+    let fila = parseInt(campoFila ? campoFila.value : '', 10);
+    // Otra hoja y la misma fila: la fila era de la hoja de antes, y en la
+    // nueva la busca la app.
+    if (!Number.isFinite(fila) || fila < 1 || (hoja !== pl.hoja && fila === pl.fila)) fila = 0;
+    return pedirPlantilla({ id: pl.id, fila, hoja });
+  },
+
+  'cambiar-plantilla'() {
+    const elegida = S.catalogo.plantilla && S.catalogo.plantilla.elegida;
+    if (elegida) return pedirPlantilla({ id: elegida.id });
+  },
+
+  async 'quitar-plantilla'() {
+    try {
+      const r = await api('/api/plantilla/quitar', {});
+      S.catalogo.plantilla = r.plantilla;
+      S.plantilla = null; S.plantillaAvisos = [];
+      S.resultado = null; S.guardado = null;
+      S.hecho = T('pla.quitada'); S.errorHerramienta = '';
+    } catch (e) {
+      S.errorHerramienta = e.message;
+    }
+    render();
+  },
+
   'ver-terminos'() { S.vista = 'terminos'; S.entrando = true; render(); arriba(); },
   'ver-clave'() { S.vista = 'clave'; S.entrando = true; render(); arriba(); },
   'ver-faltantes'() { S.verFaltantes = !S.verFaltantes; render(); },
@@ -2485,6 +2708,13 @@ document.addEventListener('change', (ev) => {
     return;
   }
   if (t.id === 'datos-linea-c') { S.datosLineaC = t.checked; seguro(render); return; }
+  if (t.dataset.columna !== undefined && S.plantilla) {
+    // El dato de una columna de la plantilla. Se redibuja para que la muestra
+    // de al lado diga lo que ahora va a llevar.
+    S.plantillaMapeo[t.dataset.columna] = t.value;
+    seguro(render);
+    return;
+  }
 
   if (t.dataset.prod) {
     const id = t.dataset.prod;
@@ -2662,6 +2892,9 @@ function adoptarCatalogo(cat) {
   S.resultado = null;
   S.guardado = null;
   S.editando = null; S.importacion = null; S.comparacion = null;
+  // El mapeo que estaba a la vista se armó mirando el catálogo de antes. La
+  // plantilla ya elegida no se pierde: viene en `cat.plantilla`.
+  S.plantilla = null; S.plantillaMapeo = {}; S.plantillaAvisos = [];
   S.datosAbierto = false; S.datos = {}; S.datosLineaC = false;
   S.hecho = ''; S.errorHerramienta = '';
   S.filtro = {

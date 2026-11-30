@@ -1468,6 +1468,130 @@ TEXTOS = {
             "“UPC” column with the codes."
         ),
     },
+    # ---- plantilla: la planilla de carga de la distribuidora nueva -----------
+    "pla.sin_encabezado": {
+        "es": (
+            "No encontré la fila de encabezados de la plantilla. Fijate que el archivo tenga una "
+            "fila con los nombres de las columnas."
+        ),
+        "en": (
+            "I could not find the template's header row. Check that the file has a row with the column names."
+        ),
+    },
+    "pla.fila_vacia": {
+        "es": (
+            "Esa fila está vacía, o la plantilla no llega hasta ahí. Mirá en el archivo en qué fila "
+            "están los nombres de las columnas."
+        ),
+        "en": (
+            "That row is empty, or the template does not reach it. Check in the file which row "
+            "holds the column names."
+        ),
+    },
+    "pla.hoja_no_existe": {
+        "es": "Esa hoja no está en la plantilla.",
+        "en": "That sheet is not in the template.",
+    },
+    "pla.muy_grande": {
+        "es": (
+            "El archivo es demasiado grande para ser una plantilla vacía. Elegí la planilla tal "
+            "como te la dio la distribuidora, sin datos cargados."
+        ),
+        "en": (
+            "The file is too large to be an empty template. Pick the sheet as the distributor "
+            "gave it to you, with no data in it."
+        ),
+    },
+    "pla.con_macros": {
+        "es": (
+            "La plantilla trae macros (.xlsm) y la app no las puede conservar al llenarla. "
+            "Guardala como .xlsx, sin macros, o como CSV, y volvé a elegirla."
+        ),
+        "en": (
+            "The template has macros (.xlsm) and the app cannot keep them when filling it in. "
+            "Save it as .xlsx, without macros, or as CSV, and pick it again."
+        ),
+    },
+    "pla.no_se_puede_llenar": {
+        "es": (
+            "No puedo escribir debajo de los encabezados de esa plantilla: hay celdas combinadas "
+            "donde van los temas. Descombinalas en el archivo y volvé a elegirlo."
+        ),
+        "en": (
+            "I cannot write below that template's headers: there are merged cells where the "
+            "tracks go. Unmerge them in the file and pick it again."
+        ),
+    },
+    "pla.mapeo_invalido": {
+        "es": "El mapeo de columnas no es válido. Recargá la ventana y elegí la plantilla de nuevo.",
+        "en": "The column mapping is not valid. Reload the window and pick the template again.",
+    },
+    "srv.plantilla_vencida": {
+        "es": "Esa plantilla ya no está cargada. Elegí el archivo de nuevo.",
+        "en": "That template is no longer loaded. Pick the file again.",
+    },
+    # Sin extensión: la del archivo lleno es la de la plantilla que se subió
+    # (ver `paquete.nombre_plantilla`).
+    "paq.f_plantilla": {
+        "es": "_Plantilla de la distribuidora nueva",
+        "en": "_New distributor template",
+    },
+    "paq.log_plantilla": {"es": "Plantilla llena: {archivo}", "en": "Template filled in: {archivo}"},
+    "paq.leeme_plantilla": {
+        "es": """SOBRE LA PLANTILLA DE TU DISTRIBUIDORA NUEVA
+--------------------------------------------
+"{archivo}" es la planilla que elegiste en
+la app ("{original}"), con una fila por tema: las mismas columnas, en el
+mismo orden, y sin tocar lo que la plantilla traía arriba. Si traía filas de
+ejemplo debajo de los encabezados, siguen ahí: borralas antes de cargarla.
+
+Cada columna lleva el dato que le asignaste en la app, y dice lo mismo que
+"{ingesta_xlsx}": salen del mismo lugar. Lo que no se pudo relevar, y
+las columnas para las que la app no tiene un dato, van marcadas con
+<<COMPLETAR>>. Buscá esa marca y reemplazala antes de cargar el archivo: una
+celda marcada no es un valor.
+
+LOS VALORES VAN COMO LOS TIENE LA APP, sin traducir a las palabras de tu
+distribuidora. El tipo de release va como single, ep o album; las fechas,
+como AAAA-MM-DD; la duración, como m:ss; el género, el idioma, los
+territorios y "Explicit", tal como los cargaste. Si la plantilla pide otras
+palabras u otro formato (una lista de opciones, "Yes" y "No", las fechas en
+otro orden), cambialos en el archivo: la app no los adivina.
+
+Si la plantilla es un Excel, conserva el formato de sus celdas; las imágenes
+y las macros no, y algunas listas desplegables tampoco. Si es un CSV, sale
+en UTF-8 y con el mismo separador.
+""",
+        "en": """ABOUT YOUR NEW DISTRIBUTOR'S TEMPLATE
+-------------------------------------
+"{archivo}" is the sheet you picked in the app
+("{original}"), with one row per track: the same columns, in the same
+order, and with whatever the template had above left untouched. If it had
+example rows below the headers, they are still there: delete them before
+loading it.
+
+Each column carries the field you assigned to it in the app, and says the
+same as "{ingesta_xlsx}": both come from the same place. What could
+not be surveyed, and the columns the app has no field for, are marked with
+<<COMPLETAR>>. Search for that mark and replace it before loading the file: a
+marked cell is not a value.
+
+THE VALUES GO AS THE APP HAS THEM, not translated into your distributor's
+words. The release type goes as single, ep or album; dates, as YYYY-MM-DD;
+length, as m:ss; genre, language, territories and "Explicit", as you entered
+them. If the template asks for other words or another format (a list of
+options, "Yes" and "No", dates in another order), change them in the file:
+the app does not guess them.
+
+If the template is an Excel file, it keeps its cell formatting; images and
+macros are not kept, and neither are some drop-down lists. If it is a CSV,
+it comes out in UTF-8 and with the same separator.
+""",
+    },
+    "paq.leeme_plantilla_sin_dato": {
+        "es": "Estas columnas quedaron sin dato, y van enteras en <<COMPLETAR>>:",
+        "en": "These columns were left without a field, and are <<COMPLETAR>> all the way down:",
+    },
     # ---- instantanea: el relevamiento guardado ------------------------------
     "paq.f_instantanea": {
         "es": "_Relevamiento (para reabrir en la app).json",

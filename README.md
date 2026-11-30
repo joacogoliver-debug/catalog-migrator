@@ -197,8 +197,9 @@ el link de cualquiera de sus temas: la app busca el canal que lo subió.
 (álbum / EP / single). Podés marcarlos uno por uno, filtrar por rango de años,
 por distribuidora, o buscar por título, ISRC o UPC. Cada producto se puede
 desplegar para ver sus tracks, con qué tan comprobado está cada código. Ahí
-mismo se importan los códigos de tu distribuidora, se corrige uno a mano y se
-cargan los datos que faltan: está en
+mismo se importan los códigos de tu distribuidora, se corrige uno a mano, se
+cargan los datos que faltan y se llena la planilla que pide la distribuidora
+nueva: está en
 [Confirmar, completar y verificar](#confirmar-completar-y-verificar).
 
 ![La tabla del catálogo, con lo que le falta a cada producto](docs/capturas/05-catalogo-2.png)
@@ -217,6 +218,7 @@ Artista - Migracion 2026-09-14/
 ├── _Validacion pre-entrega.txt    ← empezá por acá
 ├── _Hoja de ingesta.csv           ← el archivo para cargar en la distribuidora
 ├── _Hoja de ingesta.xlsx          ← la misma, para completarla en Excel
+├── _Plantilla de la distribuidora nueva.xlsx   ← su planilla, llena (si la elegiste)
 ├── _Pedido a la distribuidora actual.xlsx   ← lo que falta, para mandárselo
 ├── _Relevamiento (para reabrir en la app).json
 ├── _Catalogo completo.xlsx
@@ -272,6 +274,34 @@ rechaza ahí y no en la ingesta) y siempre se puede deshacer.
 línea ©, territorios e idioma de la letra se cargan una vez, para los productos
 elegidos o para todo el catálogo, y van a la hoja de ingesta en vez de quedar
 como `<<COMPLETAR>>`.
+
+**Llenar la planilla de tu distribuidora nueva.** Cada distribuidora pide su
+propia planilla de carga: sus columnas, en su orden, con sus nombres. «Llenar
+la plantilla de tu distribuidora nueva» recibe esa planilla vacía (xlsx o CSV,
+con las filas de instrucciones que traiga arriba), encuentra la fila de
+encabezados y propone a qué dato del catálogo corresponde cada columna. Propone
+sólo lo que reconoce con seguridad, en castellano o en inglés: un «Título» o un
+«Artist» a secas pueden ser el del tema o el del release, y ésos los elegís
+vos, con los candidatos a la vista y, al lado, lo que llevaría el primer tema.
+Si la app eligió mal la fila de encabezados, se le dice cuál es. El paquete
+trae entonces un archivo más, `_Plantilla de la distribuidora nueva`, que es
+esa misma planilla con una fila por tema: las mismas columnas, en el mismo
+orden, y sin tocar lo que traía arriba. La hoja de ingesta se sigue generando
+igual, y las dos dicen lo mismo porque salen del mismo lugar. Lo que la app no
+tiene, y toda columna a la que no le asignaste un dato, va marcado
+`<<COMPLETAR>>`, nunca vacío. El mapeo viaja en el relevamiento guardado: al
+reabrirlo y elegir la plantilla de nuevo, vuelve como lo dejaste.
+
+Tres límites, dichos de entrada. **Los valores no se traducen** al vocabulario
+de la plantilla: el tipo de release va como `single`, `ep` o `album`, las
+fechas como `AAAA-MM-DD` y la duración como `m:ss`; si la planilla pide
+«Album», «Yes» y «No» o las fechas en otro orden, se cambian en el archivo
+lleno. Cuando la plantilla declara la lista de valores que admite una columna,
+la app la muestra y avisa qué quedó afuera, pero no lo corrige. **Va una fila
+por tema, en una sola hoja**: una plantilla que pide los releases en una hoja
+y los temas en otra no se llena de una vez. Y de un Excel **se conserva el
+formato de las celdas, no las imágenes ni las macros** (un `.xlsm` se rechaza
+con ese aviso), y algunas listas desplegables tampoco.
 
 **Reabrir un relevamiento sin gastar cupo.** Cada paquete trae el relevamiento
 tal como quedó (`_Relevamiento (para reabrir en la app).json`), con lo que
@@ -405,9 +435,13 @@ cuando en realidad la van a rechazar.
 ## Preguntas frecuentes
 
 **¿Funciona con mi distribuidora?** No se conecta con ninguna: arma los archivos
-y la carga la hacés vos. La hoja de ingesta trae las columnas de uso común en
-las hojas de carga, y viene también en Excel para adaptarla. Preguntale a la
-distribuidora nueva qué formato pide antes de completarla.
+y la carga la hacés vos. Si tu distribuidora nueva te da su planilla de carga,
+la app la llena: la elegís, revisás a qué dato corresponde cada columna y el
+paquete la trae con una fila por tema y lo que falta marcado. No hay una lista
+de distribuidoras ni formatos precargados: llena la planilla que le des, y lo
+que esa planilla pida con palabras propias («Album» en vez de `album`) lo
+ajustás vos en el archivo. Si no tenés una, está la hoja de ingesta, con las
+columnas de uso común y también en Excel para adaptarla.
 
 **¿Necesito saber programar?** No. En Windows se instala con doble clic. En Mac
 hay que pegar tres líneas en la Terminal la primera vez, y la
@@ -475,8 +509,14 @@ y no incluye tu clave.
   DDEX con identificador propio, así que un XML "casi DDEX" se rechazaría igual
   dando falsa sensación de que está listo. En su lugar generamos un CSV con las
   columnas de uso común en las hojas de carga de las distribuidoras, más la
-  misma hoja en Excel; antes de cargarla, conviene preguntarle a la nueva qué
-  formato pide.
+  misma hoja en Excel y, si la nueva te dio su planilla, esa planilla llena.
+- **No traduce los valores a las palabras de cada distribuidora.** La planilla
+  de la distribuidora nueva se llena con lo que la app tiene, tal como lo
+  tiene: `single`, `ep` o `album`, las fechas como `AAAA-MM-DD`, la duración
+  como `m:ss`. Si esa planilla admite otros valores, la app lo avisa cuando
+  puede leerlos y no los cambia: adivinar la palabra que espera cada
+  distribuidora sería inventar metadata. Tampoco reparte los datos en dos
+  hojas: va una fila por tema, en la hoja de los encabezados.
 - **No inventa metadata.** Lo que no puede salir de fuentes públicas (género,
   explicit, línea ©, territorios) queda marcado `<<COMPLETAR>>` en la hoja de
   ingesta, no vacío ni rellenado a ojo. Los compositores, letristas, productores y
@@ -673,6 +713,7 @@ un solo sentido, y por eso el núcleo se puede probar sin levantar un servidor.
 | `src/migrador/ediciones.py` | Lo que carga el usuario: un código corregido, y los campos que nadie más trae |
 | `src/migrador/importar.py` | La planilla de la distribuidora actual, leída y conciliada contra el catálogo |
 | `src/migrador/instantanea.py` | El relevamiento guardado: volcarlo, reabrirlo y compararlo con uno nuevo |
+| `src/migrador/plantilla.py` | La planilla de carga de la distribuidora nueva: leerla, proponer qué dato va en cada columna y llenarla |
 | `src/migrador/productos.py` | Agrupa tracks en productos y filtra la selección |
 | `src/migrador/validar.py` | Validación pre-entrega |
 | `src/migrador/portadas.py` | Portadas vía iTunes Search API |
@@ -755,12 +796,14 @@ pytest -q --cov
 | `tests/test_concurrencia.py` | Un trabajo por vez de verdad, catálogo identificado y temporales que no quedan |
 | `tests/test_progreso.py` | Avance real, cancelación que responde y reintentos sólo donde sirven |
 | `tests/test_listado.py` | Cómo se lista un canal: por el buscador cuando YouTube no publica la lista de subidas, con su tope, su cuota y los lanzamientos sin distribuidora |
-| `tests/test_propiedades.py` | Lo que tiene que ser cierto para cualquier entrada: nombres adentro del ZIP, códigos, la planilla importada y el relevamiento guardado |
+| `tests/test_propiedades.py` | Lo que tiene que ser cierto para cualquier entrada: nombres adentro del ZIP, códigos, la planilla importada, la plantilla llena y el relevamiento guardado |
 | `tests/test_evidencia.py` | Qué código está confirmado y cuál sólo inferido, y el ritmo y la memoria de los pedidos a Deezer |
 | `tests/test_ediciones.py` | Lo que se carga a mano: validado, marcado, que se pueda deshacer, y que llegue a la hoja |
 | `tests/test_importar.py` | La planilla de la distribuidora: qué confirma, qué completa, y que un conflicto no se aplique solo |
 | `tests/test_instantanea.py` | El relevamiento guardado: que vuelva igual, que un archivo ajeno no haga daño, y la comparación |
 | `tests/test_rutas_edicion.py` | Las rutas por las que se cambia el catálogo, con las mismas defensas que el resto |
+| `tests/test_plantilla.py` | La planilla de la distribuidora nueva: mismas columnas y mismo orden, lo mismo que la hoja de ingesta, lo dudoso sin mapear y lo que falta marcado |
+| `tests/test_rutas_plantilla.py` | Las rutas de la plantilla: subirla no elige nada, el mapeo se valida, el nombre del archivo nunca es una ruta, y las mismas defensas |
 | `tests/test_completitud.py` | Qué falta respecto de la discografía de Deezer: de quién es, qué cuenta como la misma grabación y hasta dónde llega el aviso |
 | `tests/test_ci.py` | Las reglas de supply chain del CI: acciones por SHA, permisos, timeouts, auditoría |
 | `tests/test_secretos.py` | Que la clave no salga de donde tiene que estar: cabecera, permisos, historia |

@@ -198,7 +198,8 @@ link of any of their songs works too: the app looks up the channel that uploaded
 (album / EP / single). You can tick them one by one, filter by year range or by
 distributor, or search by title, ISRC or UPC. Each product can be expanded to see
 its tracks, with how well checked each code is. That is also where you import
-your distributor's codes, fix one by hand and enter the missing fields: see
+your distributor's codes, fix one by hand, enter the missing fields and fill
+in the sheet your new distributor asks for: see
 [Confirm, fill in and verify](#confirm-fill-in-and-verify).
 
 ![The catalog table, with what each product is missing](docs/capturas/en/05-catalogo-2.png)
@@ -215,6 +216,7 @@ Artist - Migration 2026-09-14/
 ├── _Pre-delivery validation.txt   ← start here
 ├── _Ingestion sheet.csv           ← the file you load into the distributor
 ├── _Ingestion sheet.xlsx          ← the same one, to fill in with Excel
+├── _New distributor template.xlsx ← their sheet, filled in (if you picked one)
 ├── _Request for your current distributor.xlsx   ← what is missing, to send them
 ├── _Survey (to reopen in the app).json
 ├── _Full catalog.xlsx
@@ -274,6 +276,34 @@ rejected there, not at ingestion) and it can always be undone.
 territories and lyrics language are entered once, for the selected releases or
 the whole catalog, and go into the ingestion sheet instead of staying as
 `<<COMPLETAR>>`.
+
+**Fill in your new distributor's sheet.** Every distributor asks for its own
+upload sheet: its columns, in its order, under its names. “Fill in your new
+distributor's template” takes that empty sheet (xlsx or CSV, with whatever
+instruction rows it has on top), finds the header row and suggests which
+catalog field each column takes. It only suggests what it recognizes for
+certain, in Spanish or in English: a bare “Title” or “Artist” could be the
+track's or the release's, and those you choose yourself, with the candidates
+on screen and, next to them, what the first track would get. If the app picked
+the wrong header row, you tell it which one it is. The package then carries
+one more file, `_New distributor template`, which is that same sheet with one
+row per track: the same columns, in the same order, and with whatever it had
+on top left untouched. The ingestion sheet is still generated as always, and
+the two say the same thing because they come from the same place. What the app
+does not have, and any column you did not assign a field to, is marked
+`<<COMPLETAR>>`, never left empty. The mapping travels in the saved survey:
+reopen it, pick the template again, and it comes back as you left it.
+
+Three limits, stated up front. **Values are not translated** into the
+template's vocabulary: release type goes as `single`, `ep` or `album`, dates
+as `YYYY-MM-DD` and length as `m:ss`; if the sheet wants “Album”, “Yes” and
+“No” or dates in another order, you change them in the filled-in file. When
+the template declares the list of values a column accepts, the app shows it
+and flags what falls outside, but does not correct it. **It is one row per
+track, in a single sheet**: a template that wants releases on one sheet and
+tracks on another is not filled in one go. And from an Excel file **cell
+formatting is kept, images and macros are not** (an `.xlsm` is rejected with
+that notice), and neither are some drop-down lists.
 
 **Reopen a survey without using quota.** Every package carries the survey as it
 stood (`_Survey (to reopen in the app).json`), with what you entered. “Open a
@@ -404,9 +434,14 @@ minimum when in fact it is going to be rejected.
 ## Frequently asked questions
 
 **Does it work with my distributor?** It does not connect to any: it builds the
-files and you do the upload. The ingestion sheet carries the columns in common
-use in upload sheets, and it also comes in Excel so you can adapt it. Ask the
-new distributor which format it wants before filling it in.
+files and you do the upload. If your new distributor gives you its upload
+sheet, the app fills it in: you pick it, check which field each column takes,
+and the package brings it with one row per track and what is missing marked.
+There is no list of distributors and no preloaded formats: it fills in the
+sheet you give it, and whatever that sheet wants in its own words (“Album”
+instead of `album`) you adjust in the file. If you do not have one, there is
+the ingestion sheet, with the columns in common use and also in Excel so you
+can adapt it.
 
 **Do I need to know how to code?** No. On Windows you install it with a double
 click. On a Mac you paste three lines into Terminal the first time, and the
@@ -476,8 +511,15 @@ what it detected, and it does not include your key.
   registered DDEX party with an identifier of your own, so an "almost DDEX" XML
   would be rejected anyway while giving the false impression of being ready.
   Instead we generate a CSV with the columns in common use in distributors'
-  upload sheets, plus the same sheet in Excel; before loading it, ask the new
-  one which format it wants.
+  upload sheets, plus the same sheet in Excel and, if the new one gave you its
+  sheet, that sheet filled in.
+- **It does not translate values into each distributor's words.** The new
+  distributor's sheet is filled in with what the app has, as it has it:
+  `single`, `ep` or `album`, dates as `YYYY-MM-DD`, length as `m:ss`. If that
+  sheet accepts other values, the app says so when it can read them and does
+  not change them: guessing the word each distributor expects would be
+  inventing metadata. Nor does it spread the data over two sheets: it is one
+  row per track, on the sheet with the headers.
 - **It does not invent metadata.** Whatever cannot come from public sources
   (genre, explicit, © line, territories) is marked `<<COMPLETAR>>` in the
   ingestion sheet, not left blank and not filled in by eye. Composers, lyricists,
@@ -677,6 +719,7 @@ points one way, which is why the core can be tested without a server.
 | `src/migrador/ediciones.py` | What the user enters: a corrected code, and the fields nobody else has |
 | `src/migrador/importar.py` | The current distributor's spreadsheet, read and reconciled against the catalog |
 | `src/migrador/instantanea.py` | The saved survey: dumping it, reopening it and comparing it with a new one |
+| `src/migrador/plantilla.py` | The new distributor's upload sheet: reading it, suggesting which field each column takes, and filling it in |
 | `src/migrador/productos.py` | Groups tracks into products and filters the selection |
 | `src/migrador/validar.py` | Pre-delivery validation |
 | `src/migrador/portadas.py` | Artwork via the iTunes Search API |
@@ -759,12 +802,14 @@ pytest -q --cov
 | `tests/test_concurrencia.py` | One job at a time for real, an identified catalog and no leftover temp files |
 | `tests/test_progreso.py` | Real progress, a cancel that responds and retries only where they help |
 | `tests/test_listado.py` | How a channel is listed: through search when YouTube does not publish the uploads list, with its cap, its quota and the releases with no distributor |
-| `tests/test_propiedades.py` | What has to hold for any input: names inside the ZIP, codes, the imported spreadsheet and the saved survey |
+| `tests/test_propiedades.py` | What has to hold for any input: names inside the ZIP, codes, the imported spreadsheet, the filled-in template and the saved survey |
 | `tests/test_evidencia.py` | Which code is confirmed and which only inferred, plus the pacing and memo of the Deezer requests |
 | `tests/test_ediciones.py` | What is entered by hand: validated, marked, undoable, and reaching the sheet |
 | `tests/test_importar.py` | The distributor's spreadsheet: what it confirms, what it fills in, and that a conflict is never applied on its own |
 | `tests/test_instantanea.py` | The saved survey: that it comes back the same, that a foreign file does no harm, and the comparison |
 | `tests/test_rutas_edicion.py` | The routes that change the catalog, behind the same defences as the rest |
+| `tests/test_plantilla.py` | The new distributor's sheet: same columns and same order, the same as the ingestion sheet, nothing doubtful mapped on its own and what is missing marked |
+| `tests/test_rutas_plantilla.py` | The template routes: uploading picks nothing, the mapping is validated, the file name is never a path, and the same defences |
 | `tests/test_completitud.py` | What is missing against the Deezer discography: whose it is, what counts as the same recording and how far the notice reaches |
 | `tests/test_ci.py` | The CI's supply chain rules: actions pinned by SHA, permissions, timeouts, auditing |
 | `tests/test_secretos.py` | That the key does not leave where it belongs: header, permissions, history |

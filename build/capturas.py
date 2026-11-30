@@ -439,6 +439,7 @@ def resultado_demo() -> PaqueteListo:
         "bytes": 1_284_003_112,
         "descarga": "#",
         "guardar": "/api/guardar/demo",
+        "plantilla": "",
         "productos": 4,
         "portadas": 3,
         "validacion": {

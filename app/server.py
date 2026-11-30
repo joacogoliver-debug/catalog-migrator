@@ -46,6 +46,9 @@ Endpoints:
   POST /api/importar/aplicar  {id, elegidos, elecciones} -> catálogo
   POST /api/abrir             {contenido} un relevamiento guardado -> catálogo
   POST /api/comparar          {contenido} un relevamiento guardado -> comparación con el de ahora
+  POST /api/plantilla         {nombre, contenido} la planilla de la distribuidora nueva -> mapeo propuesto
+  POST /api/plantilla/aplicar {id, mapeo} -> la plantilla queda elegida y va llena en el paquete
+  POST /api/plantilla/quitar  -> ya no va ninguna
   POST /api/preparar          {ids, opciones} -> {job}        (asincrónico)
   GET  /api/job/<id>          estado del trabajo
   POST /api/job/<id>/cancelar
@@ -100,10 +103,18 @@ from migrador import i18n  # noqa: E402
 from migrador import importar as IMP  # noqa: E402
 from migrador import instantanea as INS  # noqa: E402
 from migrador import migrar_core as M  # noqa: E402
+from migrador import plantilla as PL  # noqa: E402
 from migrador import productos as P  # noqa: E402
 from migrador import relevar_core as R  # noqa: E402
 from migrador import validar as V  # noqa: E402
-from migrador.contratos import EntornoAudio, PaqueteListo, Producto, ValidacionParaUI  # noqa: E402
+from migrador.contratos import (  # noqa: E402
+    EntornoAudio,
+    MapeoGuardado,
+    PaqueteListo,
+    PlantillaElegida,
+    Producto,
+    ValidacionParaUI,
+)
 from migrador.i18n import T  # noqa: E402
 from migrador.texto import mmss as _mmss  # noqa: E402
 from migrador.version import VERSION  # noqa: E402
@@ -450,6 +461,19 @@ class Estado:
         # La propuesta de la última planilla importada, hasta que se aplique o
         # se descarte: {"id", "catalogo_id", "propuesta"}. Una sola por vez.
         self.importacion: dict[str, Any] | None = None
+        # La planilla de carga de la distribuidora nueva (ver `plantilla`).
+        # `plantilla_propuesta` es la que se acaba de subir, con el mapeo
+        # todavía a la vista: {"id", "nombre", "datos", "leida"}. `plantilla`
+        # es la que quedó elegida, con su mapeo, y va llena en el paquete.
+        # `mapeo_guardado` es el último mapeo elegido, o el que traía un
+        # relevamiento reabierto: con él, volver a subir la plantilla no
+        # obliga a elegir todo de nuevo.
+        #
+        # Ninguna de las tres se borra al relevar otro catálogo: la plantilla
+        # es de la distribuidora, no del artista.
+        self.plantilla_propuesta: dict[str, Any] | None = None
+        self.plantilla: dict[str, Any] | None = None
+        self.mapeo_guardado: MapeoGuardado | None = None
         # Sin anotar, el tipo deducido sería None y guardar la sesión daría
         # error de tipos. Se escribe suelto para no importar `audio` acá.
         self.tidal: "audio_mod.TidalSession | None" = None
@@ -545,6 +569,7 @@ class Estado:
         with self.lock:
             tidal, temporales, zips = self.tidal, self.temporales, self.zips
             self.tidal, self.temporales, self.zips, self.tickets = None, [], {}, {}
+            self.plantilla_propuesta = self.plantilla = self.mapeo_guardado = None
         if tidal:
             try:
                 tidal.close()
@@ -615,6 +640,31 @@ def producto_json(p):
     }
 
 
+def plantilla_json() -> dict[str, Any]:
+    """Qué hay de la planilla de la distribuidora nueva, para la interfaz.
+
+    `elegida` es la que va llena en el paquete, resumida. `recordada` es el
+    nombre de la plantilla cuyo mapeo quedó guardado (el de un relevamiento
+    reabierto) cuando todavía no se volvió a subir: la interfaz lo dice, para
+    que el usuario sepa que con elegir el archivo alcanza.
+    """
+    with ESTADO.lock:
+        elegida, recordado = ESTADO.plantilla, ESTADO.mapeo_guardado
+    if elegida:
+        return {"elegida": {"id": elegida["id"], **PL.resumen(_elegida(elegida))}, "recordada": None}
+    return {"elegida": None, "recordada": {"nombre": recordado["nombre"]} if recordado else None}
+
+
+def _elegida(guardada: dict[str, Any]) -> PlantillaElegida:
+    """La plantilla elegida, sin el id con que la conoce la interfaz."""
+    return {
+        "nombre": guardada["nombre"],
+        "datos": guardada["datos"],
+        "leida": guardada["leida"],
+        "mapeo": guardada["mapeo"],
+    }
+
+
 def catalogo_json(productos, artista, diag=None):
     desde, hasta = P.year_range(productos)
     return {
@@ -626,6 +676,8 @@ def catalogo_json(productos, artista, diag=None):
         "evidencia": EV.resumen(productos),
         # Los campos que el usuario puede cargar, en el orden de la hoja.
         "campos": list(ED.CAMPOS_A_COMPLETAR),
+        # La planilla de la distribuidora nueva, si hay una elegida.
+        "plantilla": plantilla_json(),
         "filtros": {
             "distribuidoras": P.distributor_options(productos),
             "anio_min": desde,
@@ -1013,6 +1065,13 @@ def api_abrir(body) -> dict[str, Any]:
     productos, artista, info = INS.abrir(_archivo(body, INS.MAX_BYTES))
     diag = _diagnostico_de_archivo(info, productos)
     ESTADO.guardar_catalogo(productos, artista, diag)
+    # El mapeo de la plantilla que traía el relevamiento: queda recordado para
+    # cuando se vuelva a subir la plantilla. Si hay una elegida en esta sesión,
+    # sigue siendo ésa la que va en el paquete.
+    recordado = PL.mapeo_conocido(info.get("plantilla"))
+    if recordado:
+        with ESTADO.lock:
+            ESTADO.mapeo_guardado = recordado
     return catalogo_json(productos, artista, diag)
 
 
@@ -1035,6 +1094,125 @@ def api_comparar(body) -> dict[str, Any]:
         # que avisarlo antes de que alguien lea «no aparece» en cada fila.
         "otro_artista": bool(artista and ahora and comparable(artista) != comparable(ahora)),
     }
+
+
+# ============================================================
+# La planilla de la distribuidora nueva
+# ============================================================
+
+
+def _plantilla_con_id(pedido) -> dict[str, Any] | None:
+    """La plantilla que la interfaz nombra por su id: la que se acaba de subir
+    o la que ya está elegida."""
+    with ESTADO.lock:
+        for candidata in (ESTADO.plantilla_propuesta, ESTADO.plantilla):
+            if candidata and pedido and candidata["id"] == pedido:
+                return candidata
+    return None
+
+
+def _propuesta_json(propuesta: dict[str, Any]) -> dict[str, Any]:
+    leida = propuesta["leida"]
+    with ESTADO.lock:
+        productos, artista = list(ESTADO.productos), ESTADO.artista
+    primero = productos[0]["tracks"][0] if productos and productos[0].get("tracks") else None
+    return {
+        "id": propuesta["id"],
+        "nombre": propuesta["nombre"],
+        "formato": leida["formato"],
+        "hoja": leida["hoja"],
+        "hojas": leida["hojas"],
+        "fila": leida["fila"],
+        "filas_debajo": leida["filas_debajo"],
+        "se_pierde": leida["se_pierde"],
+        "columnas": leida["columnas"],
+        # Lo que se puede poner en una columna, y lo que hay que saber de
+        # algunos datos: cuáles llevan un valor con vocabulario propio de la
+        # app y cuáles se saben recién al armar el paquete.
+        "datos": list(PL.DATOS),
+        "con_vocabulario": list(PL.CON_VOCABULARIO),
+        "del_paquete": list(PL.DEL_PAQUETE),
+        # Lo que llevaría cada dato en la fila del primer tema, para que el
+        # mapeo se elija viendo un valor y no sólo un nombre de columna.
+        "muestra": PL.muestra(productos, artista),
+        "tema": (primero.get("track") or "") if primero else "",
+    }
+
+
+def api_plantilla(body) -> dict[str, Any]:
+    """Lee la planilla de la distribuidora nueva y propone el mapeo de sus
+    columnas. No elige nada: queda a la vista hasta `aplicar`.
+
+    Con `contenido`, es un archivo nuevo. Sin él y con `id`, se vuelve a leer
+    el que ya se subió: con otra `fila` de encabezados u otra `hoja`, cuando
+    la app eligió mal, o para cambiar el mapeo de la que ya está elegida.
+    """
+    _para_editar(body)
+    fila = body.get("fila")
+    fila = fila if isinstance(fila, int) and not isinstance(fila, bool) and 0 < fila <= IMP.MAX_FILAS else 0
+    hoja = str(body.get("hoja") or "")[:200]
+    if body.get("contenido") is None and body.get("id"):
+        previa = _plantilla_con_id(body.get("id"))
+        if previa is None:
+            raise ValueError(T("srv.plantilla_vencida"))
+        datos, nombre = previa["datos"], previa["nombre"]
+    else:
+        datos = _archivo(body, PL.MAX_BYTES)
+        # El nombre es sólo para mostrar (acá y en el LEEME): nunca es una
+        # ruta, y va en un renglón.
+        nombre = " ".join(str(body.get("nombre") or "").split())[:200]
+    with ESTADO.lock:
+        guardado = ESTADO.mapeo_guardado
+    leida = PL.leer(datos, nombre, fila=fila, hoja=hoja, guardado=guardado)
+    propuesta = {"id": secrets.token_hex(6), "nombre": nombre, "datos": datos, "leida": leida}
+    with ESTADO.lock:
+        ESTADO.plantilla_propuesta = propuesta
+    return _propuesta_json(propuesta)
+
+
+def api_plantilla_aplicar(body) -> dict[str, Any]:
+    """Deja elegida la plantilla con el mapeo que mandó la interfaz.
+
+    Antes de aceptarla se llena una vez, con el catálogo entero: si no se
+    puede escribir (celdas combinadas donde van los temas), se sabe acá y no
+    al final de un armado con audio. Lo que se arma no se guarda: la que va en
+    el paquete se llena al empaquetar, con lo elegido y los nombres de archivo
+    de ese paquete.
+    """
+    _para_editar(body)
+    propuesta = _plantilla_con_id(body.get("id"))
+    if propuesta is None:
+        raise ValueError(T("srv.plantilla_vencida"))
+    mapeo = PL.normalizar_mapeo(propuesta["leida"], body.get("mapeo"))
+    elegida: PlantillaElegida = {
+        "nombre": propuesta["nombre"],
+        "datos": propuesta["datos"],
+        "leida": propuesta["leida"],
+        "mapeo": mapeo,
+    }
+    with ESTADO.lock:
+        productos, artista = list(ESTADO.productos), ESTADO.artista
+    lineas = PL.filas(mapeo, productos, artista)
+    PL.llenar(elegida, productos, artista)
+    with ESTADO.lock:
+        ESTADO.plantilla = {"id": propuesta["id"], **elegida}
+        ESTADO.plantilla_propuesta = None
+        ESTADO.mapeo_guardado = PL.para_guardar(elegida)
+    return {
+        "plantilla": plantilla_json(),
+        "temas": len(lineas),
+        # Los valores que la app va a escribir y la lista de la plantilla no
+        # admite. No se corrigen: se avisan.
+        "fuera_de_lista": PL.fuera_de_lista(propuesta["leida"], mapeo, lineas),
+    }
+
+
+def api_plantilla_quitar(_body) -> dict[str, Any]:
+    """Saca la plantilla: el paquete vuelve a llevar sólo la hoja de ingesta,
+    y el mapeo deja de viajar en el relevamiento guardado."""
+    with ESTADO.lock:
+        ESTADO.plantilla_propuesta = ESTADO.plantilla = ESTADO.mapeo_guardado = None
+    return {"plantilla": plantilla_json()}
 
 
 def _revisar_espacio(con_audio):
@@ -1067,6 +1245,10 @@ def api_preparar(body):
     # releva otro canal, el reporte tiene que hablar de éste.
     diagnostico = ESTADO.diagnostico
     ses = ESTADO.tidal if quiere_audio else None
+    # La plantilla también: la que está elegida al pedir el paquete.
+    with ESTADO.lock:
+        plantilla = _elegida(ESTADO.plantilla) if ESTADO.plantilla else None
+        mapeo_guardado = ESTADO.mapeo_guardado
 
     def trabajo(job):
         # Sobre copias: preparar() agrega bytes de portada y rutas de audio a los
@@ -1143,6 +1325,8 @@ def api_preparar(body):
                 log=avance_preparar,
                 avance=en_tramo(0.9, 0.99),
                 diag=diagnostico,
+                plantilla=plantilla,
+                mapeo_guardado=mapeo_guardado,
             )
         except BaseException:
             # Si el armado falla o lo cancelan, la carpeta del ZIP a medio
@@ -1166,6 +1350,7 @@ def api_preparar(body):
             "validacion": {"apto": val["apto"], "resumen": val["resumen"], "hallazgos": val["hallazgos"]},
             "portadas": sum(1 for p in copias if p.get("cover_bytes")),
             "productos": len(copias),
+            "plantilla": PL.resumen(plantilla)["archivo"] if plantilla and quiere_planilla else "",
         }
         return listo
 
@@ -1277,6 +1462,9 @@ RUTAS_POST = {
     "/api/importar/aplicar": api_importar_aplicar,
     "/api/abrir": api_abrir,
     "/api/comparar": api_comparar,
+    "/api/plantilla": api_plantilla,
+    "/api/plantilla/aplicar": api_plantilla_aplicar,
+    "/api/plantilla/quitar": api_plantilla_quitar,
     "/api/preparar": api_preparar,
     "/api/tidal/confirmar": api_tidal_confirmar,
     "/api/mostrar": api_mostrar,

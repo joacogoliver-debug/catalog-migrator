@@ -23,10 +23,19 @@ from . import audio as audio_mod
 from . import completitud as completitud_mod
 from . import evidencia as evidencia_mod
 from . import paquete
+from . import plantilla as plantilla_mod
 from . import portadas as portadas_mod
 from . import productos as productos_mod
 from . import relevar_core
-from .contratos import Diagnostico, OpcionesFiltro, Producto, ResultadoMigracion, Track
+from .contratos import (
+    Diagnostico,
+    MapeoGuardado,
+    OpcionesFiltro,
+    PlantillaElegida,
+    Producto,
+    ResultadoMigracion,
+    Track,
+)
 from .i18n import T
 
 
@@ -254,16 +263,31 @@ def empaquetar(
     log=print,
     avance=None,
     diag=None,
+    plantilla: PlantillaElegida | None = None,
+    mapeo_guardado: MapeoGuardado | None = None,
 ):
     """Arma el ZIP del entregable. Devuelve (ruta, tamaño_bytes).
 
     `diag` es el diagnóstico que devolvió `relevar_catalogo`: con él, el reporte
-    del paquete dice cómo se listó el catálogo y qué le falta."""
+    del paquete dice cómo se listó el catálogo y qué le falta.
+
+    `plantilla` es la planilla de la distribuidora nueva con el mapeo que el
+    usuario dejó elegido: se llena acá, con los productos ya preparados (para
+    que nombre los mismos archivos que el ZIP), y va en la raíz. Sin ella,
+    `mapeo_guardado` es el mapeo que venía de un relevamiento reabierto, que
+    sigue viaje en el relevamiento que guarda este paquete."""
     if out_path is None:
         out_path = os.path.join(
             tempfile.mkdtemp(prefix="migrador_zip_"),
             f"{relevar_core.slugify(artista)}-{T('paq.f_zip_sufijo')}.zip",
         )
+    llena = None
+    if plantilla:
+        mapeo_guardado = plantilla_mod.para_guardar(plantilla)
+        if incluir_planilla:
+            llena = plantilla_mod.para_el_paquete(
+                plantilla, seleccion, artista, incluir_audio, incluir_portadas
+            )
     return paquete.build_zip(
         seleccion,
         artista,
@@ -276,6 +300,8 @@ def empaquetar(
         log=log,
         avance=avance,
         diag=diag,
+        plantilla=llena,
+        mapeo_guardado=mapeo_guardado,
     )
 
 
