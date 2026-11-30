@@ -400,3 +400,31 @@ def test_agrupar_no_conoce_nada_de_esto(tracks_ejemplo):
     nuevo no trae ninguna, y `group_products` no las necesita."""
     ps = P.group_products(tracks_ejemplo, artist="Artista Test")
     assert all("previo" not in p and "orden_previo" not in p for p in ps)
+
+
+def test_deshacer_el_orden_de_temas_que_no_traian_numero_no_les_inventa_uno(hacer_producto, hacer_track):
+    """Un relevamiento armado a mano puede no traer números. Al mover se
+    numeran de corrido, porque un orden sin números no es un orden; al
+    deshacer vuelven a no tenerlos, también después de guardar y reabrir."""
+    p = _disco(hacer_producto, hacer_track, orden_ok=False)
+    for t in p["tracks"]:
+        del t["track_number"]
+    ED.mover_tema([p], "p001", 0, 1)
+    assert _orden(p) == [("Tema 2", 1), ("Tema 1", 2), ("Tema 3", 3)]
+    productos, _a, _i = INS.abrir(INS.volcar([p], "Artista Test"))
+    q = ED.restaurar_orden(productos, "p001")
+    assert _orden(q) == [("Tema 1", None), ("Tema 2", None), ("Tema 3", None)]
+
+
+def test_unos_lugares_anteriores_con_otra_forma_no_se_usan(hacer_producto, hacer_track):
+    import json
+
+    p = _disco(hacer_producto, hacer_track, orden_ok=False)
+    ED.mover_tema([p], "p001", 0, 1)
+    crudo = json.loads(INS.volcar([p], "Artista Test"))
+    crudo["productos"][0]["orden_previo"]["lugares"] = [[1, 99999], ["x", 2], [None, 3]]
+    productos, _a, _i = INS.abrir(json.dumps(crudo).encode())
+    q = ED.restaurar_orden(productos, "p001")
+    assert _orden(q) == [("Tema 1", 1), ("Tema 2", 2), ("Tema 3", 3)], (
+        "vuelve el orden, con los números que hay"
+    )

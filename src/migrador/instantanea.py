@@ -155,6 +155,7 @@ def volcar(productos: list[Producto], artista, diag=None) -> bytes:
             prod["orden_previo"] = {
                 "sin_confirmar": bool(p["orden_previo"].get("sin_confirmar")),
                 "orden_como": str(p["orden_previo"].get("orden_como") or ""),
+                "lugares": [list(par) for par in p["orden_previo"].get("lugares") or []],
             }
         prod["tracks"] = []
         for t in p.get("tracks", []):
@@ -248,6 +249,21 @@ def _previo_de(v: Any, claves) -> dict[str, str]:
     return {k: _texto(v[k], 300) for k in claves if isinstance(v.get(k), str)}
 
 
+def _lugares_de(v: Any, cuantos: int) -> list[list[int | None]] | None:
+    """Los lugares (disco, número) de antes de mover los temas, o None si lo
+    que trae el archivo no tiene esa forma: uno por tema, cada uno con dos
+    números chicos o vacíos."""
+
+    def numero(x) -> bool:
+        return x is None or (isinstance(x, int) and not isinstance(x, bool) and 0 < x < 1000)
+
+    if not isinstance(v, list) or len(v) != cuantos:
+        return None
+    if not all(isinstance(par, list) and len(par) == 2 and numero(par[0]) and numero(par[1]) for par in v):
+        return None
+    return [[par[0], par[1]] for par in v]
+
+
 def _orden_de(crudo: Any, leido: dict[str, Any], p: Producto):
     """El orden que el usuario confirmó o cambió, y lo que hace falta para
     deshacerlo. Si los lugares anteriores no cierran (no son una permutación de
@@ -265,6 +281,9 @@ def _orden_de(crudo: Any, leido: dict[str, Any], p: Producto):
             "sin_confirmar": previo.get("sin_confirmar") is True,
             "orden_como": _texto(previo.get("orden_como"), 20),
         }
+        originales = _lugares_de(previo.get("lugares"), len(lugares))
+        if originales is not None:
+            p["orden_previo"]["lugares"] = originales
     else:
         for t in p["tracks"]:
             t.pop("lugar_previo", None)

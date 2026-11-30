@@ -439,7 +439,10 @@ def _lugares(p: Producto) -> list[tuple[int | None, int | None]]:
 
 def _ocupar(p: Producto, lugares):
     for t, (disco, numero) in zip(p["tracks"], lugares, strict=True):
-        t["track_number"] = numero
+        if numero is None:
+            t.pop("track_number", None)
+        else:
+            t["track_number"] = numero
         if disco:
             t["disc_number"] = disco
         else:
@@ -452,6 +455,10 @@ def _recordar_orden(p: Producto):
     p["orden_previo"] = {
         "sin_confirmar": bool(p.get("order_unconfirmed")),
         "orden_como": p.get("orden_como") or "",
+        # Los lugares tal como estaban, también si a alguno le faltaba el
+        # número (un archivo armado a mano): deshacer vuelve a eso, no a una
+        # numeración de corrido que el relevamiento nunca dijo.
+        "lugares": [[t.get("disc_number"), t.get("track_number")] for t in p["tracks"]],
     }
     for i, t in enumerate(p["tracks"]):
         t["lugar_previo"] = i
@@ -502,6 +509,9 @@ def restaurar_orden(productos: list[Producto], product_id) -> Producto:
     if previo is None:
         return p
     lugares = _lugares(p)
+    originales = previo.get("lugares")
+    if isinstance(originales, list) and len(originales) == len(lugares):
+        lugares = [(disco, numero) for disco, numero in originales]
     # Un tema sin lugar anterior no debería existir; si aparece, va al final y
     # no rompe nada.
     p["tracks"].sort(key=lambda t: t.get("lugar_previo", len(lugares)))

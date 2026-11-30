@@ -18,6 +18,11 @@ de tocar algo de esto, se le pide más:
 Lo que encontraron al escribirlos: un corchete suelto pegado en el campo del
 link terminaba en «Invalid IPv6 URL», y un retorno de carro suelto o un byte
 nulo en una planilla tumbaban el lector de CSV.
+
+Las de «corregir y deshacer» son de otra clase: no entra nada de afuera, entra
+una cadena de correcciones en cualquier orden. La regla es que deshacer todo
+vuelve exactamente a lo que trajo el relevamiento, también si en el medio se
+guardó y se reabrió.
 """
 
 import json
@@ -34,6 +39,7 @@ pytest.importorskip("hypothesis")
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from conftest import _producto, _track
 from migrador import ediciones as ED
 from migrador import importar as IM
 from migrador import instantanea as INS
@@ -427,3 +433,187 @@ def test_guardar_y_reabrir_conserva_titulos_y_codigos(temas, titulo_disco):
     assert [(t["track"], t["isrc"]) for t in productos[0]["tracks"]] == [
         (t["track"], t["isrc"]) for t in tracks
     ]
+
+
+# ============================================================
+# Corregir y deshacer
+# ============================================================
+# La regla de todo lo que se cambia a mano: se puede volver atrás, y volver
+# atrás es volver EXACTAMENTE a lo que trajo el relevamiento. Para cualquier
+# cadena de correcciones, en cualquier orden, también si en el medio se guardó
+# el relevamiento y se reabrió.
+
+
+@st.composite
+def discos(draw):
+    """Un producto de uno a seis temas: con orden real o estimado, de uno o
+    dos discos, con o sin sello y fecha, o un single suelto."""
+    n = draw(st.integers(min_value=1, max_value=6))
+    suelto = n == 1 and draw(st.booleans())
+    dos_discos = n >= 2 and draw(st.booleans())
+    sin_numeros = draw(st.sampled_from([False, False, False, True]))
+    tracks = []
+    for i in range(n):
+        t = _track(
+            track=f"Tema {i + 1}",
+            album="" if suelto else "Disco",
+            isrc=draw(st.one_of(st.just(""), isrcs())),
+            dur=200 + i,
+            vid=f"v{i}",
+        )
+        if not sin_numeros:
+            if dos_discos:
+                corte = (n + 1) // 2
+                t["disc_number"], t["track_number"] = (1, i + 1) if i < corte else (2, i + 1 - corte)
+            else:
+                t["track_number"] = i + 1
+        tracks.append(t)
+    p = _producto(
+        title="Tema 1" if suelto else "Disco",
+        tracks=tracks,
+        label=draw(st.sampled_from(["Sello", ""])),
+        orden_ok=draw(st.booleans()),
+    )
+    if draw(st.booleans()):
+        p["release_date"], p["release_year"] = "", draw(st.sampled_from(["", 2020]))
+    elif draw(st.booleans()):
+        p["fecha_fuente"] = "deezer"
+    return p
+
+
+textos_cortos = st.one_of(st.sampled_from(["", "Disco", "Tema 1", "Sello", "Otro"]), st.text(max_size=30))
+fechas_escritas = st.one_of(
+    st.sampled_from(["2019", "2019-03-08", "8/3/2019", "31/2/2019", "", "2020-01-01", "2020"]),
+    st.text(max_size=12),
+)
+indices = st.integers(min_value=0, max_value=6)
+operaciones = st.lists(
+    st.one_of(
+        st.tuples(st.just("title"), textos_cortos),
+        st.tuples(st.just("label"), textos_cortos),
+        st.tuples(st.just("release_date"), fechas_escritas),
+        st.tuples(st.just("track"), indices, textos_cortos),
+        st.tuples(st.just("mover"), indices, st.sampled_from([-1, 1])),
+        st.tuples(st.just("isrc"), indices, st.one_of(st.just(""), isrcs())),
+        st.tuples(st.just("confirmar")),
+        st.tuples(st.just("restaurar_orden")),
+        st.tuples(st.just("guardar_y_reabrir")),
+    ),
+    max_size=14,
+)
+
+
+def _foto(p):
+    """Lo que se corrige a mano, como lo ve quien entrega: títulos, fecha,
+    sello, códigos, y cada tema en su lugar."""
+    return (
+        p["title"],
+        p["label"],
+        p["release_date"],
+        p["release_year"],
+        p.get("fecha_fuente") or "",
+        bool(p["order_unconfirmed"]),
+        p.get("orden_como") or "",
+        [
+            (t["video_id"], t["track"], t["isrc"], t.get("disc_number"), t.get("track_number"))
+            for t in p["tracks"]
+        ],
+    )
+
+
+def _aplicar(ps, operacion):
+    """Una operación, como la haría la interfaz. Lo que la app rechaza no
+    cambia nada, y es parte de lo que se prueba. Devuelve los productos, que
+    después de guardar y reabrir son otros."""
+    que = operacion[0]
+    try:
+        if que in ("title", "label", "release_date"):
+            ED.poner_campo(ps, "p001", que, operacion[1])
+        elif que == "track":
+            ED.poner_campo(ps, "p001", "track", operacion[2], indice=operacion[1])
+        elif que == "mover":
+            ED.mover_tema(ps, "p001", operacion[1], operacion[2])
+        elif que == "isrc":
+            ED.poner_isrc(ps, "p001", operacion[1], operacion[2])
+        elif que == "confirmar":
+            ED.confirmar_orden(ps, "p001")
+        elif que == "restaurar_orden":
+            ED.restaurar_orden(ps, "p001")
+        elif que == "guardar_y_reabrir":
+            ps, _artista, _info = INS.abrir(INS.volcar(ps, "Artista"))
+    except ED.EdicionInvalida:
+        pass
+    return ps
+
+
+def _deshacer_todo(ps):
+    p = ps[0]
+    ED.restaurar_orden(ps, "p001")
+    for campo in ED.CAMPOS_DE_PRODUCTO:
+        ED.restaurar_campo(ps, "p001", campo)
+    for i in range(len(p["tracks"])):
+        ED.restaurar_campo(ps, "p001", "track", indice=i)
+        ED.restaurar_isrc(ps, "p001", i)
+
+
+@LENTO
+@given(discos(), operaciones)
+def test_deshacer_todo_vuelve_exactamente_a_lo_que_trajo_el_relevamiento(p, ops):
+    # La foto de referencia se saca después de una vuelta por el archivo, para
+    # comparar lo que la app guarda y no lo que el test armó a mano.
+    ps, _a, _i = INS.abrir(INS.volcar([p], "Artista"))
+    original = _foto(ps[0])
+    for operacion in ops:
+        ps = _aplicar(ps, operacion)
+    _deshacer_todo(ps)
+    q = ps[0]
+    assert _foto(q) == original
+    assert "previo" not in q and "orden_previo" not in q and "upc_previo" not in q
+    assert all(
+        "previo" not in t and "lugar_previo" not in t and "isrc_previo" not in t for t in q["tracks"]
+    ), "no queda nada marcado como corregido"
+    assert "corregido_a_mano" not in {h["codigo"] for h in V.validar(ps, "Artista")["hallazgos"]}
+
+
+@RAPIDO
+@given(discos(), operaciones)
+def test_corregir_nunca_pierde_un_tema_ni_repite_un_lugar(p, ops):
+    ps = [p]
+    temas = sorted(t["video_id"] for t in p["tracks"])
+    lugares = sorted((t.get("disc_number") or 0, t.get("track_number") or 0) for t in p["tracks"])
+    numerado = all(t.get("track_number") for t in p["tracks"])
+    for operacion in ops:
+        if operacion[0] in ("guardar_y_reabrir", "restaurar_orden"):
+            continue
+        ps = _aplicar(ps, operacion)
+        q = ps[0]
+        assert sorted(t["video_id"] for t in q["tracks"]) == temas, "los mismos temas"
+        ahora = sorted((t.get("disc_number") or 0, t.get("track_number") or 0) for t in q["tracks"])
+        if numerado:
+            assert ahora == lugares, "los mismos lugares, sin inventar ni repetir números"
+        elif all(t.get("track_number") for t in q["tracks"]):
+            # No traía números (un archivo armado a mano) y al moverlos se
+            # numeraron: de corrido, sin repetir.
+            assert len(set(ahora)) == len(ahora)
+        assert q["title"].strip(), "un producto nunca queda sin título"
+        assert all(t["track"].strip() for t in q["tracks"]), "ni un tema"
+        assert q["folder"] and "/" not in q["folder"] and "\\" not in q["folder"]
+        filas = PQ.filas_ingesta(ps, "Artista")
+        assert len(filas) == len(temas), "una fila por tema en la hoja"
+
+
+@RAPIDO
+@given(st.text(max_size=20))
+def test_una_fecha_escrita_o_es_una_fecha_de_verdad_o_se_rechaza(texto):
+    from datetime import date
+
+    try:
+        fecha, anio = ED.normalizar_fecha(texto)
+    except ED.EdicionInvalida:
+        return
+    assert isinstance(anio, int) and 1 <= anio <= 9999
+    if fecha:
+        assert date.fromisoformat(fecha).year == anio
+        assert ED.normalizar_fecha(fecha) == (fecha, anio), "leerla de nuevo da lo mismo"
+    else:
+        assert texto.strip() == str(anio) or texto.strip().lstrip("0") == str(anio)
