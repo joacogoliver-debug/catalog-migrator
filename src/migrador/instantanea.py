@@ -249,6 +249,30 @@ def _previo_de(v: Any, claves) -> dict[str, str]:
     return {k: _texto(v[k], 300) for k in claves if isinstance(v.get(k), str)}
 
 
+def _fecha_previa(previo: dict[str, str]):
+    """Deja la fecha de antes de una corrección en una forma a la que se pueda
+    volver: una fecha de verdad (o ninguna) con su año. «Deshacer» la pone tal
+    cual en el producto, así que cualquier otro texto se descarta entero."""
+    claves = ("release_date", "release_year", "fecha_fuente")
+    if "release_date" not in previo:
+        for clave in claves:
+            previo.pop(clave, None)
+        return
+    fecha, anio = previo["release_date"], previo.get("release_year", "")
+    try:
+        valida = not fecha or date.fromisoformat(fecha).isoformat() == fecha
+    except ValueError:
+        valida = False
+    if not valida or (anio and not (anio.isdigit() and len(anio) == 4)):
+        for clave in claves:
+            previo.pop(clave, None)
+        return
+    previo["release_year"] = fecha[:4] if fecha else anio
+    if previo.get("fecha_fuente") not in ("", "deezer"):
+        previo["fecha_fuente"] = ""
+    previo.setdefault("fecha_fuente", "")
+
+
 def _lugares_de(v: Any, cuantos: int) -> list[list[int | None]] | None:
     """Los lugares (disco, número) de antes de mover los temas, o None si lo
     que trae el archivo no tiene esa forma: uno por tema, cada uno con dos
@@ -274,12 +298,17 @@ def _orden_de(crudo: Any, leido: dict[str, Any], p: Producto):
             t.pop("lugar_previo", None)
         return
     p["orden_como"] = evidencia.MANUAL
+    # Confirmado a mano y sin confirmar a la vez no existe: la hoja diría una
+    # cosa y la validación la otra.
+    p["order_unconfirmed"] = False
     previo = crudo.get("orden_previo")
     lugares = [t.get("lugar_previo") for t in p["tracks"]]
     if isinstance(previo, dict) and sorted(x for x in lugares if x is not None) == list(range(len(lugares))):
         p["orden_previo"] = {
             "sin_confirmar": previo.get("sin_confirmar") is True,
-            "orden_como": _texto(previo.get("orden_como"), 20),
+            # Lo anterior a la primera corrección nunca fue «manual»: si el
+            # archivo lo dice, deshacer dejaría el orden a mano y sin deshacer.
+            "orden_como": "",
         }
         originales = _lugares_de(previo.get("lugares"), len(lugares))
         if originales is not None:
@@ -401,6 +430,7 @@ def _producto_de(crudo: Any, n: int, artista: str) -> Producto | None:
         if clave in leido:
             p[clave] = leido[clave]
     corregido = _previo_de(crudo.get("previo"), _PREVIO_PRODUCTO)
+    _fecha_previa(corregido)
     if corregido:
         p["previo"] = corregido
     _orden_de(crudo, leido, p)
@@ -526,15 +556,53 @@ def _mismo_release(a: Producto, b: Producto) -> bool:
     return comunes >= max(1, min(len(titulos_a), len(titulos_b)) // 2)
 
 
-def _mismo_tema(a: Track, b: Track) -> bool:
+def _mismo_tema(a: Track, b: Track, nombre: str | None = None) -> bool:
+    """Si dos temas son el mismo. Con `nombre`, se compara ese título de `a`
+    y no todos los que tuvo."""
+    nombres = [nombre] if nombre is not None else _nombres(a, "track")
     if not any(
         comparable(na) == comparable(nb) and misma_version(na, nb)
-        for na in _nombres(a, "track")
+        for na in nombres
         for nb in _nombres(b, "track")
     ):
         return False
     da, db = int(a.get("duration_s") or 0), int(b.get("duration_s") or 0)
     return not (da and db) or abs(da - db) <= 2 * MARGEN_DURACION
+
+
+def _emparejar(antes: list[Track], hoy: list[Track]) -> list[tuple[Track, Track | None]]:
+    """A cada tema de antes, el de hoy que le corresponde, o None.
+
+    Cada tema de hoy se usa una sola vez. Sin eso, dos temas cuyos títulos se
+    habían corregido cruzados terminaban emparejados con el mismo tema nuevo,
+    y el informe le ponía a uno el código del otro. Se empareja de lo más
+    seguro a lo menos: primero por el mismo ISRC, después por el título que
+    traía el relevamiento (el que publica la tienda), y recién después por el
+    que escribió el usuario.
+    """
+    libres = list(hoy)
+    pares: dict[int, Track] = {}
+
+    def tomar(i, par):
+        pares[i] = par
+        libres.remove(par)
+
+    for i, t in enumerate(antes):
+        par = next((x for x in libres if t.get("isrc") and x.get("isrc") == t["isrc"]), None)
+        if par is not None:
+            tomar(i, par)
+    for de_antes in (True, False):
+        for i, t in enumerate(antes):
+            if i in pares:
+                continue
+            corregido = (t.get("previo") or {}).get("track")
+            nombre = (corregido or t.get("track") or "") if de_antes else (t.get("track") or "")
+            if not de_antes and not corregido:
+                continue  # ya se probó con su único título
+            par = next((x for x in libres if _mismo_tema(t, x, nombre)), None)
+            if par is not None:
+                tomar(i, par)
+    return [(t, pares.get(i)) for i, t in enumerate(antes)]
 
 
 def _comparar_release(antes: Producto, ahora: list[Producto]) -> ReleaseComparado:
@@ -562,9 +630,7 @@ def _comparar_release(antes: Producto, ahora: list[Producto]) -> ReleaseComparad
     # está; si no, el que hay.
     nuevo = (otras or visibles)[0]
     res["upc_ahora"] = nuevo.get("upc") or ""
-    for t in antes.get("tracks", []):
-        par = next((x for x in nuevo.get("tracks", []) if t.get("isrc") and x.get("isrc") == t["isrc"]), None)
-        par = par or next((x for x in nuevo.get("tracks", []) if _mismo_tema(t, x)), None)
+    for t, par in _emparejar(antes.get("tracks", []), nuevo.get("tracks", [])):
         if par is None:
             res["temas_que_faltan"].append(t.get("track") or "")
         elif t.get("isrc") and par.get("isrc") and par["isrc"] != t["isrc"]:

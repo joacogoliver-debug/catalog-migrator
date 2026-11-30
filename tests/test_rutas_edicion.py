@@ -424,3 +424,20 @@ def test_un_pedido_que_no_cambia_nada_no_cuenta_como_cambio_sin_guardar(catalogo
     assert backend._catalogo_actual()["sin_guardar"] is False
     backend.api_editar({"tipo": "campo", "producto": "p001", "campo": "title", "valor": "Disco Uno"})
     assert backend._catalogo_actual()["sin_guardar"] is True
+
+
+def test_mover_el_primer_tema_hacia_arriba_no_descarta_la_propuesta(catalogo):
+    """No cambió nada: la propuesta de la planilla sigue valiendo."""
+    imp = backend.api_importar(
+        {"nombre": "x.csv", "contenido": _csv(("Track", "ISRC"), ("Dos", "ARBBB2100002"))}
+    )
+    cat = backend.api_editar({"tipo": "mover", "producto": "p001", "indice": 0, "hacia": -1})
+    assert cat["importacion_viva"] is True
+    backend.api_importar_aplicar({"id": imp["id"], "elegidos": imp["elegidos"]})
+    assert catalogo.productos[0]["tracks"][1]["isrc"] == "ARBBB2100002"
+
+
+def test_mover_de_verdad_avisa_que_la_propuesta_ya_no_esta(catalogo):
+    backend.api_importar({"nombre": "x.csv", "contenido": _csv(("Track", "ISRC"), ("Dos", "ARBBB2100002"))})
+    cat = backend.api_editar({"tipo": "mover", "producto": "p001", "indice": 0, "hacia": 1})
+    assert cat["importacion_viva"] is False

@@ -949,3 +949,38 @@ test('una comparación sin nada que comparar no ofrece guardar un informe vacío
   assert.ok(!pantalla.innerHTML.includes('data-accion="guardar-comparacion"'));
   ev(`S.comparacion = null;`);
 });
+
+test('mover un tema con un editor abierto lo cierra: lo escrito no va a parar a otro tema', async () => {
+  catalogoCorregido();
+  ctx.fetch = async () => ({ ok: true, status: 200, json: async () => ev('S.catalogo') });
+  ev(`S.editando = { tipo: 'isrc', producto: 'p1', indice: 0, valor: 'ARAAA2000001', error: '' };`);
+  ctx.botonDePrueba = { getAttribute: (a) => ({ 'data-producto': 'p1', 'data-indice': '0', 'data-hacia': '1' })[a] };
+  await ev(`ACCIONES['mover-tema'](botonDePrueba)`);
+  assert.equal(ev('S.editando'), null);
+});
+
+test('dos clics seguidos en la misma flecha mandan un solo pedido', async () => {
+  catalogoCorregido();
+  let pedidos = 0;
+  let soltar;
+  ctx.fetch = () => { pedidos += 1; return new Promise((r) => { soltar = () => r({ ok: true, status: 200, json: async () => ev('S.catalogo') }); }); };
+  ctx.botonDePrueba = { getAttribute: (a) => ({ 'data-producto': 'p1', 'data-indice': '0', 'data-hacia': '1' })[a] };
+  const primero = ev(`ACCIONES['mover-tema'](botonDePrueba)`);
+  const segundo = ev(`ACCIONES['mover-tema'](botonDePrueba)`);
+  await segundo;
+  assert.equal(pedidos, 1, 'el segundo clic no sale mientras el primero está en vuelo');
+  soltar();
+  await primero;
+  assert.equal(ev('S.cambiandoOrden'), false);
+});
+
+test('si mover un tema descartó la propuesta de la planilla, el panel se cierra y se dice', async () => {
+  catalogoCorregido();
+  ev(`S.importacion = { id: 'i1', items: [], resumen: {}, columnas: {}, sin_ubicar: [], nombre: 'x.csv' };`);
+  ctx.fetch = async () => ({ ok: true, status: 200, json: async () => ({ ...ev('S.catalogo'), importacion_viva: false }) });
+  ctx.botonDePrueba = { getAttribute: (a) => ({ 'data-producto': 'p1', 'data-indice': '0', 'data-hacia': '1' })[a] };
+  await ev(`ACCIONES['mover-tema'](botonDePrueba)`);
+  assert.equal(ev('S.importacion'), null);
+  assert.ok(ev('S.hecho').includes('Importá el archivo de nuevo'));
+  ev(`S.hecho = '';`);
+});

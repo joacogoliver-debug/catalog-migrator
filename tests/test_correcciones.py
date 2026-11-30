@@ -428,3 +428,61 @@ def test_unos_lugares_anteriores_con_otra_forma_no_se_usan(hacer_producto, hacer
     assert _orden(q) == [("Tema 1", 1), ("Tema 2", 2), ("Tema 3", 3)], (
         "vuelve el orden, con los números que hay"
     )
+
+
+# ============================================================
+# Un archivo manipulado (lo que encontró la revisión)
+# ============================================================
+
+
+def _reabrir_cambiado(p, cambiar):
+    import json
+
+    crudo = json.loads(INS.volcar([p], "Artista Test"))
+    cambiar(crudo["productos"][0])
+    return INS.abrir(json.dumps(crudo).encode())[0]
+
+
+def test_un_orden_a_mano_y_sin_confirmar_a_la_vez_no_se_acepta(hacer_producto, hacer_track):
+    """La hoja diría «confirmed (manual)» y la validación «sin confirmar»."""
+    p = _disco(hacer_producto, hacer_track, orden_ok=False)
+    ED.confirmar_orden([p], "p001")
+    ps = _reabrir_cambiado(p, lambda c: c.update(order_unconfirmed=True))
+    assert ps[0]["order_unconfirmed"] is False and "orden_sin_confirmar" not in _codigos(ps)
+
+
+def test_deshacer_el_orden_de_un_archivo_nunca_lo_deja_a_mano_y_sin_deshacer(hacer_producto, hacer_track):
+    p = _disco(hacer_producto, hacer_track, orden_ok=False)
+    ED.mover_tema([p], "p001", 0, 1)
+    ps = _reabrir_cambiado(p, lambda c: c["orden_previo"].update(orden_como="manual"))
+    q = ED.restaurar_orden(ps, "p001")
+    assert "orden_como" not in q and q["order_unconfirmed"] is True
+
+
+@pytest.mark.parametrize(
+    "previo",
+    [
+        {"release_date": "cualquier cosa"},
+        {"release_date": "2019-02-31", "release_year": "2019"},
+        {"release_date": "2019-03-08", "release_year": "mil"},
+        {"release_year": "2019"},
+    ],
+)
+def test_una_fecha_anterior_que_no_es_una_fecha_no_vuelve_con_el_deshacer(
+    hacer_producto, hacer_track, previo
+):
+    """«Deshacer» pone lo anterior tal cual en el producto: si el archivo trae
+    cualquier texto ahí, no hay a qué volver, y la fecha queda como está."""
+    p = _disco(hacer_producto, hacer_track)
+    ED.poner_campo([p], "p001", "release_date", "2021-05-05")
+    ps = _reabrir_cambiado(p, lambda c: c.update(previo=previo))
+    q = ED.restaurar_campo(ps, "p001", "release_date")
+    assert (q["release_date"], q["release_year"]) == ("2021-05-05", 2021)
+
+
+def test_una_fecha_anterior_sin_su_anio_lo_toma_de_la_fecha(hacer_producto, hacer_track):
+    p = _disco(hacer_producto, hacer_track)
+    ED.poner_campo([p], "p001", "release_date", "2021-05-05")
+    ps = _reabrir_cambiado(p, lambda c: c.update(previo={"release_date": "2019-03-08"}))
+    q = ED.restaurar_campo(ps, "p001", "release_date")
+    assert (q["release_date"], q["release_year"]) == ("2019-03-08", 2019)

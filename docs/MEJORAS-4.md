@@ -18,8 +18,41 @@ pasa con ese trabajo hecho a mano**. Rama `automejora/ciclo-4`, sobre
 | D06 | **La comparación reconoce un título corregido** (`instantanea._nombres`) | Compara contra el título de ahora y el que traía el relevamiento. |
 | D07 | **El informe de la verificación** (`paquete.informe_verificacion_bytes`) | La comparación después de migrar vivía sólo en la pantalla, y lo que dice es para otros. Una planilla de tres hojas: todo el catálogo con su estado y qué hacer, los códigos que cambiaron (para la distribuidora nueva) y lo que sigue en las dos (para pedir la baja en la anterior). Cada informe es un archivo nuevo: es la foto de un día. |
 
-Al cerrar: 1.246 tests de Python (cobertura 87,6 %) y 62 de la interfaz, ruff y
+Al cerrar: 1.286 tests de Python (cobertura 88,1 %) y 67 de la interfaz, ruff y
 pyright en cero.
+
+## La revisión independiente
+
+Con el ciclo escrito y en verde se le pidió a otro agente, sin contexto, que
+buscara defectos en el diff. No encontró nada en el «deshacer» del motor (3.000
+secuencias al azar), ni en la escritura de archivos, ni en lo que llega a la
+pantalla. Encontró diez cosas en otros lados, todas reproducidas, y cada una
+quedó con su test:
+
+- **Mover un tema con un editor abierto** guardaba lo escrito en otro tema: el
+  editor recuerda el lugar, no el tema. Ahora mover cierra el editor.
+- **Tidal pisaba un orden puesto a mano** al armar el paquete con audio, y la
+  hoja decía «confirmed (manual)» sobre los números de Tidal.
+- **Dos clics seguidos en una flecha** se anulaban. Un pedido de orden por vez.
+- **La comparación emparejaba dos temas de antes con el mismo de hoy** si sus
+  títulos se habían corregido cruzados. Cada tema de hoy se usa una vez, y se
+  empareja de lo más seguro a lo menos (`instantanea._emparejar`).
+- **La hoja «Códigos» del informe** listaba temas de releases sin migrar.
+- **Dos guardados a la vez** podían dejar el archivo con lo viejo y la app sin
+  avisar. De a uno.
+- **Un relevamiento manipulado** podía traer un orden «a mano» y «sin
+  confirmar» a la vez, un deshacer que dejaba el orden sin deshacer, o una
+  fecha anterior que no era una fecha.
+- **Un carácter de control en un título** tumbaba cualquier planilla que lo
+  llevara (`paquete._celda` ahora lo quita).
+- **Mover y restaurar dejaban la lista de temas a medias** un instante, para
+  quien la leyera desde otro hilo.
+- **Subir el primer tema** descartaba la propuesta de una planilla aunque no
+  cambiara nada, y la interfaz dejaba el panel abierto.
+
+Vale como método: los tests propios y los de propiedades cubrían lo que se
+pensó al escribir; lo que encontró la revisión está en los cruces con lo que
+ya existía (Tidal, la importación, un editor abierto).
 
 ## Lo que se midió y se descartó
 

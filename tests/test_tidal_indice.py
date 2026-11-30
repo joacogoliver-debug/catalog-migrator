@@ -131,3 +131,18 @@ def test_lo_que_deezer_ya_confirmo_no_se_pisa(indice):
         t["track_number"], t["orden_fuente"] = n, "deezer"
     audio.matchear_por_isrc([p], indice, log=lambda *_: None)
     assert all(t["orden_fuente"] == "deezer" for t in p["tracks"])
+
+
+def test_un_orden_puesto_a_mano_no_lo_pisa_tidal(indice):
+    """El usuario movió los temas y armó el paquete con audio. Tidal tiene el
+    release, con su propio orden: la hoja decía «confirmed (manual)» sobre
+    los números de Tidal."""
+    p = _producto(["ARAAA2000002", "ARAAA2000001"])
+    for n, t in enumerate(p["tracks"], 1):
+        t["track_number"] = n
+    p["orden_como"], p["order_unconfirmed"] = "manual", False
+    audio.matchear_por_isrc([p], indice, log=lambda *_: None)
+    assert [(t["isrc"], t["track_number"]) for t in p["tracks"]] == [("ARAAA2000002", 1), ("ARAAA2000001", 2)]
+    assert all(t.get("orden_fuente") != "tidal" for t in p["tracks"])
+    assert all(PQ.orden_de(p, t) == "confirmed (manual)" for t in p["tracks"])
+    assert p["upc"], "el UPC que faltaba sí se toma: eso no es el orden"

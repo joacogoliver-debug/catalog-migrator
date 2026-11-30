@@ -68,6 +68,7 @@ const S = {
   guardandoRelevamiento: false,
   relevamientoGuardado: null,   // { ruta, archivo } del relevamiento que se acaba de guardar
   guardandoComparacion: false,
+  cambiandoOrden: false,        // hay un pedido de mover o confirmar en vuelo
   comparacionGuardada: null,    // { ruta, archivo } del informe de la comparación
   tidal: null,
   ocupado: false,
@@ -1682,6 +1683,27 @@ function refrescarCatalogo(cat) {
 async function editar(cuerpo) {
   const cat = await api('/api/editar', { catalogo_id: S.catalogo.catalogo_id, ...cuerpo });
   refrescarCatalogo(cat);
+  // El servidor descartó la propuesta de la planilla (se movió un tema, y
+  // ella los nombra por su lugar): el panel no puede seguir ofreciéndola.
+  if (S.importacion && cat.importacion_viva === false) {
+    S.importacion = null;
+    S.hecho = T('imp.descartada_por_orden');
+  }
+}
+
+/** Cambiar el orden con un editor abierto: el editor se cierra. Guarda el
+ *  lugar del tema, no el tema, y después de mover apuntaba a otro: lo
+ *  escrito para «Uno» se guardaba en «Dos». */
+async function cambiarOrden(cuerpo) {
+  if (S.cambiandoOrden) return false;   // un pedido por vez: dos clics seguidos se anulaban
+  S.cambiandoOrden = true;
+  S.editando = null;
+  try {
+    await editar(cuerpo);
+  } finally {
+    S.cambiandoOrden = false;
+  }
+  return true;
 }
 
 /* ------------------------------------------------------------ paso 3 */
@@ -2187,7 +2209,7 @@ const ACCIONES = {
   async 'mover-tema'(el) {
     const producto = el.getAttribute('data-producto');
     const indice = Number(el.getAttribute('data-indice')), hacia = Number(el.getAttribute('data-hacia'));
-    await editar({ tipo: 'mover', producto, indice, hacia });
+    if (!await cambiarOrden({ tipo: 'mover', producto, indice, hacia })) return;
     conScrollPreservado(render);
     const flechas = [...document.querySelectorAll('[data-accion="mover-tema"]')]
       .filter((b) => b.getAttribute('data-producto') === producto && Number(b.getAttribute('data-indice')) === indice + hacia);
@@ -2196,12 +2218,12 @@ const ACCIONES = {
   },
 
   async 'confirmar-orden'(el) {
-    await editar({ tipo: 'orden', producto: el.getAttribute('data-producto'), valor: 'confirmar' });
+    await cambiarOrden({ tipo: 'orden', producto: el.getAttribute('data-producto'), valor: 'confirmar' });
     conScrollPreservado(render);
   },
 
   async 'restaurar-orden'(el) {
-    await editar({ tipo: 'orden', producto: el.getAttribute('data-producto'), valor: 'restaurar' });
+    await cambiarOrden({ tipo: 'orden', producto: el.getAttribute('data-producto'), valor: 'restaurar' });
     conScrollPreservado(render);
   },
 

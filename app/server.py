@@ -464,6 +464,8 @@ class Estado:
         # La última comparación con un relevamiento guardado, para poder
         # bajarla como informe: {"catalogo_id", "datos", "artista", "fecha"}.
         self.comparacion: dict[str, Any] | None = None
+        # Un guardado del relevamiento por vez (ver `guardar_relevamiento`).
+        self.guardando = threading.Lock()
         # Sin anotar, el tipo deducido sería None y guardar la sesión daría
         # error de tipos. Se escribe suelto para no importar `audio` acá.
         self.tidal: "audio_mod.TidalSession | None" = None
@@ -749,6 +751,14 @@ def guardar_relevamiento():
     ESE archivo, el que esta sesión escribió para este catálogo: guardar cinco
     veces deja un archivo y no cinco. Nunca reemplaza uno que no escribió ella.
     """
+    # De a uno. Dos guardados a la vez (dos ventanas) podían terminar al
+    # revés: el archivo quedaba con lo viejo y la app, convencida de que lo
+    # nuevo estaba guardado, dejaba de avisar.
+    with ESTADO.guardando:
+        return _guardar_relevamiento()
+
+
+def _guardar_relevamiento():
     with ESTADO.lock:
         if not ESTADO.productos:
             raise ValueError(T("srv.sin_catalogo"))
@@ -1028,9 +1038,6 @@ def api_editar(body) -> dict[str, Any]:
                 ED.restaurar_orden(productos, body.get("producto"))
             else:
                 raise ValueError(T("srv.json_invalido"))
-            # La propuesta de una planilla nombra los temas por su lugar: con
-            # los temas en otro lugar ya no dice lo mismo.
-            ESTADO.importacion = None
         elif tipo == "datos":
             datos = body.get("datos")
             ids = body.get("ids")
@@ -1048,7 +1055,13 @@ def api_editar(body) -> dict[str, Any]:
             raise ValueError(T("srv.json_invalido"))
         if INS.volcar(productos, ESTADO.artista) != antes:
             ESTADO.cambio()
-    return _catalogo_actual()
+            if tipo in ("mover", "orden"):
+                # La propuesta de una planilla nombra los temas por su lugar:
+                # con los temas en otro lugar ya no dice lo mismo. Sólo si se
+                # movió algo: subir el primer tema no cambia nada.
+                ESTADO.importacion = None
+        importacion_viva = ESTADO.importacion is not None
+    return {**_catalogo_actual(), "importacion_viva": importacion_viva}
 
 
 def api_guardar_relevamiento(body) -> dict[str, Any]:

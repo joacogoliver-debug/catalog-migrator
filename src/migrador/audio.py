@@ -530,7 +530,15 @@ def matchear_por_isrc(productos: list[Producto], indice, log=print):
             if mia and mia.get("track_number"):
                 suyas.append((t, mia))
 
-        if propio is not None and len(suyas) == p["track_count"]:
+        # Un orden que confirmó o cambió el usuario no se toca: lo que dice
+        # quien conoce el disco vale más que el tracklist de una tienda, y la
+        # hoja lo anuncia como «confirmed (manual)».
+        a_mano = p.get("orden_como") == "manual"
+        if propio is not None and len(suyas) == p["track_count"] and a_mano:
+            upc = next((m.get("upc") for _t, m in suyas if m.get("upc")), "")
+            if upc and not p.get("upc"):
+                p["upc"] = upc
+        elif propio is not None and len(suyas) == p["track_count"]:
             for t, mia in suyas:
                 # Deezer ya verificó el mismo release: su número se respeta.
                 if t.get("orden_fuente") != "deezer":

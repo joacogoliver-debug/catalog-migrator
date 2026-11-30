@@ -485,8 +485,11 @@ def mover_tema(productos: list[Producto], product_id, indice, hacia) -> Producto
         return p
     lugares = _lugares(p)
     _recordar_orden(p)
-    ts = p["tracks"]
+    # Una lista nueva, puesta de una vez: quien esté leyendo el catálogo en
+    # otro hilo ve el orden de antes o el de después, nunca un tema repetido.
+    ts = list(p["tracks"])
     ts[i], ts[j] = ts[j], ts[i]
+    p["tracks"] = ts
     _ocupar(p, lugares)
     p["order_unconfirmed"], p["orden_como"] = False, evidencia.MANUAL
     return p
@@ -514,7 +517,9 @@ def restaurar_orden(productos: list[Producto], product_id) -> Producto:
         lugares = [(disco, numero) for disco, numero in originales]
     # Un tema sin lugar anterior no debería existir; si aparece, va al final y
     # no rompe nada.
-    p["tracks"].sort(key=lambda t: t.get("lugar_previo", len(lugares)))
+    # `sorted` y no `.sort()`: ordenar en el lugar deja la lista vacía
+    # mientras ordena, y otro hilo podía ver el producto sin temas.
+    p["tracks"] = sorted(p["tracks"], key=lambda t: t.get("lugar_previo", len(lugares)))
     for t in p["tracks"]:
         t.pop("lugar_previo", None)
     _ocupar(p, lugares)

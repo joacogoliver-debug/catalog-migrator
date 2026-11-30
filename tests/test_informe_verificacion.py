@@ -219,3 +219,49 @@ def test_el_informe_guardado_se_puede_mostrar_en_su_carpeta(comparado, monkeypat
     r = backend.api_comparar_guardar({})
     backend.api_mostrar({"ruta": r["ruta"]})
     assert vistos == [r["ruta"]] and os.path.dirname(r["ruta"]) == backend.carpeta_descargas()
+
+
+# ============================================================
+# Lo que encontró la revisión
+# ============================================================
+
+
+def test_dos_titulos_corregidos_cruzados_no_se_emparejan_con_el_mismo_tema():
+    """Se corrigieron dos títulos, cada uno al nombre que traía el otro, y la
+    distribuidora nueva entregó con otros ISRC. Cada tema de hoy va con uno
+    solo de antes: el informe no le puede poner a uno el código del otro."""
+    from migrador import ediciones as ED
+
+    antes = _disco("Disco", "Vieja", "", ["ARAAA2000001", "ARAAA2000002"])
+    ED.poner_campo([antes], "p001", "track", "Tema 2", indice=0)
+    ED.poner_campo([antes], "p001", "track", "Tema 1", indice=1)
+    ahora = _disco("Disco", "Nueva", "", ["ARZZZ2600001", "ARZZZ2600002"])
+    r = INS.comparar([antes], [ahora])["releases"][0]
+    cambios = sorted((x["antes"], x["ahora"]) for x in r["isrc_cambiados"])
+    assert cambios == [("ARAAA2000001", "ARZZZ2600001"), ("ARAAA2000002", "ARZZZ2600002")]
+
+
+def test_un_tema_de_hoy_no_se_usa_dos_veces():
+    antes = _disco("Disco", "Vieja", "", ["ARAAA2000001", "ARAAA2000002"])
+    antes["tracks"][1]["track"] = "Tema 1"  # dos temas que se llaman igual
+    antes["tracks"][1]["duration_s"] = antes["tracks"][0]["duration_s"]
+    ahora = _disco("Disco", "Nueva", "", ["ARZZZ2600001"])
+    r = INS.comparar([antes], [ahora])["releases"][0]
+    assert len(r["isrc_cambiados"]) == 1 and len(r["temas_que_faltan"]) == 1
+
+
+def test_la_hoja_de_codigos_no_reclama_nada_de_lo_que_no_se_migro():
+    """Un ISRC cargado a mano en un release que sigue en la distribuidora de
+    antes: Deezer no lo muestra, pero no hay nada que pedirle a la nueva."""
+    antes = [_disco("Sin migrar", "Vieja", UPC_A, ["ARAAA2000001"])]
+    ahora = [_disco("Sin migrar", "Vieja", UPC_A, [""])]
+    comparacion = INS.comparar(antes, ahora)
+    assert comparacion["releases"][0]["estado"] == "igual"
+    assert len(_hojas(PQ.informe_verificacion_bytes(comparacion, "Fulano", ""))["Códigos"]) == 2
+
+
+def test_un_caracter_de_control_en_un_titulo_no_tumba_el_informe():
+    antes = [_disco("Dis\x0bco\x1f", "Vieja", UPC_A, ["ARAAA2000001"])]
+    hojas = _hojas(PQ.informe_verificacion_bytes(INS.comparar(antes, []), "Fu\x00lano", ""))
+    assert hojas["Verificación"][0] == ["Fulano: verificación de la migración"]
+    assert any("Disco" in fila for fila in hojas["Verificación"])

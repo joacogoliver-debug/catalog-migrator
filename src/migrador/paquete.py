@@ -31,6 +31,7 @@ import zipfile
 from datetime import date
 
 from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
@@ -128,7 +129,11 @@ def _texto_csv(v):
 
 
 def _celda(ws, fila, col, valor):
-    """Escribe una celda. Un texto nunca queda como fórmula."""
+    """Escribe una celda. Un texto nunca queda como fórmula, y un carácter de
+    control (que Excel no admite, y openpyxl rechaza con un error) se quita:
+    un título con uno solo tumbaba la planilla entera."""
+    if isinstance(valor, str):
+        valor = ILLEGAL_CHARACTERS_RE.sub("", valor)
     c = ws.cell(row=fila, column=col, value=valor)
     if isinstance(valor, str) and c.data_type == "f":
         c.data_type = "s"
@@ -679,6 +684,10 @@ def informe_verificacion_bytes(comparacion, artista, fecha=""):
         antes, hoy = r.get("upc_antes") or "", r.get("upc_ahora") or ""
         if antes and hoy and r["estado"] == "codigos_cambiados" and gtin13(antes) != gtin13(hoy):
             cambios.append([*base, "", "UPC", antes, hoy])
+        # Sólo lo que ya está en otra distribuidora: de un release que no se
+        # migró no hay nada que reclamarle a la nueva.
+        if r["estado"] not in ("codigos_cambiados", "migrado", "en_las_dos"):
+            continue
         for x in r.get("isrc_cambiados") or []:
             cambios.append([*base, x.get("tema", ""), "ISRC", x.get("antes", ""), x.get("ahora", "")])
         for x in r.get("isrc_que_no_estan") or []:

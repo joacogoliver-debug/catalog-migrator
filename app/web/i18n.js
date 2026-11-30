@@ -1085,6 +1085,10 @@ const TEXTOS = {
     es: 'Está en otra distribuidora con otro UPC o con algún ISRC distinto: perdió su historial.',
     en: 'It is at another distributor with a different UPC or ISRC: it lost its history.',
   },
+  'imp.descartada_por_orden': {
+    es: 'Cambiaste el orden de los temas, y la propuesta de la planilla los nombraba por su lugar: ya no vale. Importá el archivo de nuevo.',
+    en: 'You changed the track order, and the spreadsheet proposal named tracks by their place: it is no longer valid. Import the file again.',
+  },
   'comp.guardar': { es: 'Guardar el informe', en: 'Save the report' },
   'comp.guardar_ayuda': {
     es: 'Deja en Descargas una planilla con tres hojas: el estado de cada release y qué hacer, los códigos que cambiaron (para la distribuidora nueva) y lo que sigue en las dos (para pedir la baja en la anterior).',
