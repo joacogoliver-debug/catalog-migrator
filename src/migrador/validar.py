@@ -344,6 +344,14 @@ def validar(productos: list[Producto], artista="") -> ResultadoValidacion:
         if p.get("order_unconfirmed"):
             out.append(_hallazgo("aviso", "orden_sin_confirmar", T("val.orden_sin_confirmar"), nombre))
 
+        # Lo que el usuario corrigió a mano (ver `ediciones.poner_campo`). No
+        # es un problema: es de dónde salió el dato, y el reporte lo tiene que
+        # decir igual que dice cuándo una fecha es de Deezer.
+        corregido = corregido_a_mano(p)
+        if corregido:
+            texto = T("val.corregido_a_mano", que="; ".join(corregido))
+            out.append(_hallazgo("aviso", "corregido_a_mano", texto, nombre))
+
         # Lo que no se vio en YouTube y se sumó con los datos de Deezer. Se
         # puede entregar, pero antes hay que mirarlo: del release entero no se
         # sabe la distribuidora ni si es del catálogo, y del tema suelto conviene
@@ -510,6 +518,33 @@ TOLERANCIA_OTRO_CORTE = 8
 # Parecido mínimo entre dos títulos para tomarlos por el mismo cuando además
 # duran lo mismo: «La Llamada del Amor» y «La Llamada de Amor».
 MIN_SIMILITUD_TITULO = 0.9
+
+
+def corregido_a_mano(p) -> list[str]:
+    """Qué corrigió el usuario en un producto, en palabras, con lo que había.
+
+    Sale de lo que `ediciones` deja guardado para deshacer: `previo` en el
+    producto y en cada tema, y `orden_previo`.
+    """
+    previo = p.get("previo") or {}
+    que = []
+    if "title" in previo:
+        que.append(T("val.corr_titulo", antes=previo["title"]))
+    if "release_date" in previo:
+        antes = previo["release_date"] or previo.get("release_year") or ""
+        que.append(T("val.corr_fecha", antes=antes) if antes else T("val.corr_fecha_nueva"))
+    if "label" in previo:
+        que.append(
+            T("val.corr_sello", antes=previo["label"]) if previo["label"] else T("val.corr_sello_nuevo")
+        )
+    temas = [t for t in p.get("tracks", []) if "track" in (t.get("previo") or {})]
+    # En un single suelto el título del tema es el del producto: ya se dijo.
+    if temas and not ("title" in previo and len(p.get("tracks", [])) == 1):
+        que.append(T("val.corr_temas_uno") if len(temas) == 1 else T("val.corr_temas", n=len(temas)))
+    if "orden_previo" in p:
+        movido = any(t.get("lugar_previo", i) != i for i, t in enumerate(p.get("tracks", [])))
+        que.append(T("val.corr_orden") if movido else T("val.corr_orden_confirmado"))
+    return que
 
 
 def _mismo_titulo(a, b, misma_duracion):

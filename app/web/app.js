@@ -64,6 +64,9 @@ const S = {
   leyendo: '',              // se está leyendo un archivo: 'importar' | 'comparar' | 'abrir'
   hecho: '',                // lo que se acaba de aplicar, dicho en una línea
   errorHerramienta: '',     // el error de la última herramienta, al lado de sus botones
+  recienAbierto: '',        // el producto que se acaba de desplegar: se anima una vez
+  guardandoRelevamiento: false,
+  relevamientoGuardado: null,   // { ruta, archivo } del relevamiento que se acaba de guardar
   tidal: null,
   ocupado: false,
   // Pantallas que se superponen al flujo normal.
@@ -1148,13 +1151,13 @@ function tablaProductos(ps) {
     if (aConfirmar) avisos.push(`<span class="badge badge-accent">${esc(T(aConfirmar === 1 ? 'tabla.por_confirmar_uno' : 'tabla.por_confirmar', { n: aConfirmar }))}</span>`);
 
     const detalle = abierto ? `
-      <tr class="fila-detalle"><td colspan="8"><div class="detalle-inner">
+      <tr class="fila-detalle"><td colspan="8"><div class="detalle-inner${S.recienAbierto === p.id ? ' recien' : ''}">
         <table class="sub sub-codigos">
           <thead><tr><th scope="col">${esc(T('tabla.col_n'))}</th><th scope="col">${esc(T('tabla.col_track'))}</th><th scope="col">ISRC</th><th scope="col">${esc(T('tabla.col_evidencia'))}</th><th scope="col">${esc(T('tabla.col_duracion'))}</th><th scope="col" class="td-num">${esc(T('tabla.col_reproducciones'))}</th></tr></thead>
           <tbody>${p.detalle.map((t, i) => `
             <tr>
-              <td class="mono">${esc(t.n)}</td>
-              <td>${esc(t.titulo)}${t.origen === 'deezer' && p.origen !== 'deezer' ? ` <span class="muted">${esc(T('tabla.tema_de_deezer'))}</span>` : ''}</td>
+              <td class="mono celda-numero">${celdaNumero(p, t, i)}</td>
+              <td class="celda-codigo celda-tema">${celdaTema(p, t, i)}${t.origen === 'deezer' && p.origen !== 'deezer' ? ` <span class="muted">${esc(T('tabla.tema_de_deezer'))}</span>` : ''}</td>
               <td class="mono celda-codigo">${celdaIsrc(p, t, i)}</td>
               <td>${etiquetaNivel(t.nivel)}</td>
               <td class="mono">${esc(t.duracion)}</td>
@@ -1162,7 +1165,13 @@ function tablaProductos(ps) {
             </tr>`).join('')}
           </tbody>
         </table>
+        ${filaOrden(p)}
         <p class="small fila-upc"><span class="rotulo">${esc(T('tabla.upc_del_producto'))}</span> <span class="mono celda-codigo">${celdaUpc(p)}</span> ${etiquetaNivel(p.upc_nivel)}</p>
+        <p class="small fila-upc fila-ficha">
+          <span class="dato-ficha"><span class="rotulo">${esc(T('tabla.ficha_titulo'))}</span> <span class="celda-codigo">${campoProducto(p, 'title', p.titulo, '')}</span></span>
+          <span class="dato-ficha"><span class="rotulo">${esc(T('tabla.ficha_fecha'))}</span> <span class="mono celda-codigo">${campoProducto(p, 'release_date', p.fecha || (p.anio ? String(p.anio) : ''), T('tabla.sin_fecha'))}</span></span>
+          <span class="dato-ficha"><span class="rotulo">${esc(T('tabla.ficha_sello'))}</span> <span class="celda-codigo">${campoProducto(p, 'label', p.sello, T('tabla.sin_sello'))}</span></span>
+        </p>
         ${faltan.length ? `<p class="small nota-faltan"><strong>${esc(T('tabla.faltan_detalle'))}</strong> ${esc(faltan.join(' · '))}</p>` : ''}
       </div></td></tr>` : '';
 
@@ -1188,6 +1197,11 @@ function tablaProductos(ps) {
       <td><span class="badges">${avisos.join('') || `<span class="badge badge-ok">${esc(T('tabla.completo'))}</span>`}</span></td>
     </tr>${detalle}`;
   }).join('');
+
+  // El despliegue se anima una vez, cuando se abre. La fila de detalle es
+  // nueva en cada render, y sin esto cada corrección la plegaba y la volvía a
+  // abrir: mover un tema tres lugares eran tres parpadeos.
+  S.recienAbierto = '';
 
   // Anchos fijos: con el ancho automático cada filtro cambiaba qué filas había,
   // y con ellas el ancho de cada columna. La tabla saltaba de lugar.
@@ -1267,19 +1281,29 @@ function lecturaEvidencia() {
   return `<p class="lectura lectura-evidencia">${partes.join(' ')} ${esc(T('paso2.evidencia_que_hacer'))}</p>`;
 }
 
+/** Lo que se edita en el lugar. Los del producto no llevan índice de tema. */
+const EDITABLES = {
+  isrc: { rotulo: () => T('edicion.aria_isrc'), clase: 'input-codigo mono', largo: 20 },
+  upc: { rotulo: () => T('edicion.aria_upc'), clase: 'input-codigo mono', largo: 20, deProducto: true },
+  title: { rotulo: () => T('edicion.aria_titulo'), clase: 'input-texto', largo: 200, deProducto: true },
+  release_date: { rotulo: () => T('edicion.aria_fecha'), clase: 'input-codigo mono', largo: 10, deProducto: true, ejemplo: '2019-03-08' },
+  label: { rotulo: () => T('edicion.aria_sello'), clase: 'input-texto', largo: 200, deProducto: true },
+  track: { rotulo: () => T('edicion.aria_tema'), clase: 'input-texto', largo: 200 },
+};
+
 function esEditando(tipo, producto, indice) {
   const e = S.editando;
-  return !!e && e.tipo === tipo && e.producto === producto && (tipo === 'upc' || e.indice === indice);
+  return !!e && e.tipo === tipo && e.producto === producto && (EDITABLES[tipo].deProducto || e.indice === indice);
 }
 
-/** El formulario de un código, en el lugar. Un solo campo, Enter guarda y
+/** El formulario de un dato, en el lugar. Un solo campo, Enter guarda y
  *  Escape cancela: es una corrección puntual, no una pantalla. */
 function editorCodigo(tipo) {
   const e = S.editando;
-  const rotulo = T(tipo === 'isrc' ? 'edicion.aria_isrc' : 'edicion.aria_upc');
+  const que = EDITABLES[tipo];
   return `<span class="editor-codigo">
-    <input class="input input-codigo mono${e.error ? ' error' : ''}" id="codigo-edit" type="text" spellcheck="false" autocomplete="off"
-      maxlength="20" value="${esc(e.valor)}" aria-label="${esc(rotulo)}" ${e.error ? 'aria-invalid="true" aria-describedby="codigo-error"' : ''} />
+    <input class="input ${que.clase}${e.error ? ' error' : ''}" id="codigo-edit" type="text" spellcheck="false" autocomplete="off"
+      maxlength="${que.largo}" value="${esc(e.valor)}" aria-label="${esc(que.rotulo())}" ${que.ejemplo ? `placeholder="${que.ejemplo}"` : ''} ${e.error ? 'aria-invalid="true" aria-describedby="codigo-error"' : ''} />
     <button type="button" class="btn btn-secondary btn-sm" data-accion="guardar-codigo">${esc(T('edicion.guardar'))}</button>
     <button type="button" class="link-inline" data-accion="cancelar-codigo">${esc(T('edicion.cancelar'))}</button>
     ${e.error ? `<span class="hint hint-error" id="codigo-error" role="alert">${esc(e.error)}</span>` : ''}
@@ -1312,6 +1336,62 @@ function celdaUpc(p) {
   return `${p.upc ? esc(p.upc) : `<span class="muted">${esc(T('tabla.sin_upc'))}</span>`} ${editar}${deshacer}`;
 }
 
+/** La marca de un dato corregido a mano. Al pasar dice lo que traía el
+ *  relevamiento, que es a lo que vuelve «deshacer». */
+function marcaCorregido(antes) {
+  const ayuda = antes ? T('edicion.antes', { antes }) : T('edicion.antes_nada');
+  return `<span class="nivel nivel-propio" title="${esc(ayuda)}">${esc(T('edicion.corregido'))}</span>`;
+}
+
+/** El título, la fecha o el sello del producto, con su «cambiar». */
+function campoProducto(p, campo, valor, vacio) {
+  if (esEditando(campo, p.id)) return editorCodigo(campo);
+  const previo = p.previo || {};
+  const corregido = Object.prototype.hasOwnProperty.call(previo, campo);
+  const marca = `data-producto="${esc(p.id)}" data-campo="${campo}"`;
+  const editar = `<button type="button" class="link-inline accion-codigo" data-accion="editar-campo" ${marca}>${esc(T(valor ? 'edicion.cambiar' : 'edicion.cargar'))}<span class="sr"> ${esc(EDITABLES[campo].rotulo())}</span></button>`;
+  const deshacer = corregido
+    ? `<button type="button" class="link-inline accion-codigo" data-accion="restaurar-campo" ${marca}>${esc(T('edicion.deshacer'))}</button>` : '';
+  return `${valor ? esc(valor) : `<span class="muted">${esc(vacio)}</span>`}${corregido ? ' ' + marcaCorregido(previo[campo]) : ''} ${editar}${deshacer}`;
+}
+
+/** El título de un tema, con su «cambiar». */
+function celdaTema(p, t, i) {
+  if (esEditando('track', p.id, i)) return editorCodigo('track');
+  const marca = `data-producto="${esc(p.id)}" data-campo="track" data-indice="${i}"`;
+  const editar = `<button type="button" class="link-inline accion-codigo" data-accion="editar-campo" ${marca}>${esc(T('edicion.cambiar'))}<span class="sr"> ${esc(T('edicion.el_titulo_de', { titulo: t.titulo }))}</span></button>`;
+  const deshacer = t.titulo_editado
+    ? `<button type="button" class="link-inline accion-codigo" data-accion="restaurar-campo" ${marca}>${esc(T('edicion.deshacer'))}</button>` : '';
+  return `${esc(t.titulo)}${t.titulo_editado ? ' ' + marcaCorregido('') : ''} ${editar}${deshacer}`;
+}
+
+/** El número del tema y, si el producto tiene más de uno, las dos flechas
+ *  para cambiarlo de lugar. */
+function celdaNumero(p, t, i) {
+  const total = (p.detalle || []).length;
+  if (total < 2) return esc(t.n);
+  const flecha = (hacia, simbolo, texto) =>
+    `<button type="button" class="btn-mover accion-codigo" data-accion="mover-tema" data-producto="${esc(p.id)}" data-indice="${i}" data-hacia="${hacia}"
+      ${(hacia < 0 && i === 0) || (hacia > 0 && i === total - 1) ? 'disabled' : ''}><span aria-hidden="true">${simbolo}</span><span class="sr">${esc(texto)}</span></button>`;
+  return `<span class="numero-tema">${esc(t.n)}</span><span class="mover">${flecha(-1, '↑', T('edicion.subir', { titulo: t.titulo }))}${flecha(1, '↓', T('edicion.bajar', { titulo: t.titulo }))}</span>`;
+}
+
+/** Debajo de los temas: si el orden es estimado, cómo confirmarlo; si se
+ *  confirmó o se cambió a mano, cómo volver atrás. */
+function filaOrden(p) {
+  if ((p.detalle || []).length < 2) return '';
+  const marca = `data-producto="${esc(p.id)}"`;
+  if (p.orden_editado) {
+    return `<p class="small fila-upc fila-orden"><span class="rotulo">${esc(T('orden.rotulo'))}</span> ${esc(T('orden.a_mano'))}
+      <button type="button" class="link-inline" data-accion="restaurar-orden" ${marca}>${esc(T('edicion.deshacer'))}</button></p>`;
+  }
+  if (p.orden_estimado) {
+    return `<p class="small fila-upc fila-orden"><span class="rotulo">${esc(T('orden.rotulo'))}</span> ${esc(T('orden.estimado'))}
+      <button type="button" class="link-inline" data-accion="confirmar-orden" ${marca}>${esc(T('orden.confirmar'))}</button></p>`;
+  }
+  return '';
+}
+
 /* ------------------------------------------------------------ herramientas del paso 2 */
 
 /** Las tres cosas que se pueden hacer con el catálogo además de mirarlo:
@@ -1327,8 +1407,11 @@ function herramientas() {
       ${boton('importar', T('herr.importar'))}
       <button type="button" class="btn btn-secondary btn-sm" data-accion="abrir-datos" aria-expanded="${S.datosAbierto}">${esc(T('herr.datos'))}</button>
       ${boton('comparar', T('herr.comparar'))}
+      <button type="button" class="btn btn-secondary btn-sm" data-accion="guardar-relevamiento" title="${esc(T('herr.guardar_ayuda'))}" ${S.guardandoRelevamiento ? 'disabled' : ''}>${esc(T(S.guardandoRelevamiento ? 'herr.guardando' : 'herr.guardar'))}</button>
+      ${S.catalogo && S.catalogo.sin_guardar ? `<span class="small sin-guardar" role="status">${esc(T('herr.sin_guardar'))}</span>` : ''}
     </div>
     ${selectorDeArchivo()}
+    ${S.relevamientoGuardado ? alerta('ok', 'ok', `${esc(T('herr.guardado', { archivo: S.relevamientoGuardado.archivo }))} <button type="button" class="link-inline" data-accion="mostrar-relevamiento">${esc(T('herr.mostrar'))}</button>`, 'status') : ''}
     ${S.errorHerramienta ? alerta('danger', 'error', esc(S.errorHerramienta)) : ''}
     ${S.hecho ? alerta('ok', 'ok', esc(S.hecho), 'status') : ''}
     ${S.importacion ? panelImportacion() : ''}
@@ -1586,6 +1669,7 @@ function refrescarCatalogo(cat) {
   S.catalogo = cat;
   S.resultado = null;   // el paquete armado ya no es de lo que se ve
   S.guardado = null;
+  S.relevamientoGuardado = null;   // ni el archivo guardado, si cambió algo
 }
 
 async function editar(cuerpo) {
@@ -1819,6 +1903,7 @@ const CODIGOS_HALLAZGO = [
   'solo_en_deezer', 'temas_de_deezer', 'isrc_otro_corte', 'upc_por_tracklist', 'fecha_de_deezer',
   'artista_no_principal', 'portada_modo_color', 'audio_no_apto', 'isrc_confianza_media',
   'campos_a_completar', 'isrc_inferido', 'upc_inferido', 'isrc_ambiguo', 'isrc_otra_entrega',
+  'corregido_a_mano',
 ];
 
 function tituloHallazgo(codigo, porDefecto) {
@@ -2069,6 +2154,76 @@ const ACCIONES = {
     const c = $('#codigo-edit'); if (c) { c.focus(); c.select(); }
   },
 
+  'editar-campo'(el) {
+    const producto = el.getAttribute('data-producto'), campo = el.getAttribute('data-campo');
+    const indice = el.hasAttribute('data-indice') ? Number(el.getAttribute('data-indice')) : -1;
+    const p = S.catalogo.productos.find((x) => x.id === producto);
+    if (!p || !EDITABLES[campo]) return;
+    const actual = {
+      title: p.titulo, label: p.sello, release_date: p.fecha || (p.anio ? String(p.anio) : ''),
+      track: (p.detalle[indice] || {}).titulo,
+    }[campo];
+    S.editando = { tipo: campo, producto, indice, valor: actual || '', error: '' };
+    conScrollPreservado(render);
+    const c = $('#codigo-edit'); if (c) { c.focus(); c.select(); }
+  },
+
+  async 'restaurar-campo'(el) {
+    const cuerpo = { tipo: 'campo', producto: el.getAttribute('data-producto'), campo: el.getAttribute('data-campo'), valor: '' };
+    if (el.hasAttribute('data-indice')) cuerpo.indice = Number(el.getAttribute('data-indice'));
+    await editar(cuerpo);
+    conScrollPreservado(render);
+  },
+
+  /** Sube o baja un tema. El foco sigue al tema, no al lugar: quien lo mueve
+   *  con el teclado aprieta varias veces seguidas. */
+  async 'mover-tema'(el) {
+    const producto = el.getAttribute('data-producto');
+    const indice = Number(el.getAttribute('data-indice')), hacia = Number(el.getAttribute('data-hacia'));
+    await editar({ tipo: 'mover', producto, indice, hacia });
+    conScrollPreservado(render);
+    const flechas = [...document.querySelectorAll('[data-accion="mover-tema"]')]
+      .filter((b) => b.getAttribute('data-producto') === producto && Number(b.getAttribute('data-indice')) === indice + hacia);
+    const destino = flechas.find((b) => Number(b.getAttribute('data-hacia')) === hacia && !b.disabled) || flechas.find((b) => !b.disabled);
+    if (destino) destino.focus({ preventScroll: true });
+  },
+
+  async 'confirmar-orden'(el) {
+    await editar({ tipo: 'orden', producto: el.getAttribute('data-producto'), valor: 'confirmar' });
+    conScrollPreservado(render);
+  },
+
+  async 'restaurar-orden'(el) {
+    await editar({ tipo: 'orden', producto: el.getAttribute('data-producto'), valor: 'restaurar' });
+    conScrollPreservado(render);
+  },
+
+  /** Deja el relevamiento en Descargas, del lado del servidor: bajar un
+   *  archivo depende de la ventana, y la de macOS lo descarta sin avisar. */
+  async 'guardar-relevamiento'() {
+    if (!S.catalogo || S.guardandoRelevamiento) return;
+    S.guardandoRelevamiento = true; S.errorHerramienta = ''; S.hecho = ''; render();
+    try {
+      const r = await api('/api/relevamiento/guardar', { catalogo_id: S.catalogo.catalogo_id }, 60000);
+      S.relevamientoGuardado = r;
+      S.catalogo.sin_guardar = false;
+    } catch (e) {
+      S.errorHerramienta = e.message;
+    }
+    S.guardandoRelevamiento = false;
+    render();
+  },
+
+  async 'mostrar-relevamiento'() {
+    if (!S.relevamientoGuardado) return;
+    try {
+      await api('/api/mostrar', { ruta: S.relevamientoGuardado.ruta });
+    } catch (e) {
+      S.errorHerramienta = e.message;
+      render();
+    }
+  },
+
   'cancelar-codigo'() { S.editando = null; conScrollPreservado(render); },
 
   async 'guardar-codigo'() {
@@ -2077,7 +2232,15 @@ const ACCIONES = {
     const campo = $('#codigo-edit');
     const valor = (campo ? campo.value : e.valor).trim();
     try {
-      await editar({ tipo: e.tipo, producto: e.producto, indice: e.indice, valor });
+      if (e.tipo === 'isrc' || e.tipo === 'upc') {
+        await editar({ tipo: e.tipo, producto: e.producto, indice: e.indice, valor });
+      } else if (valor) {
+        // Vacío sería «deshacer», y acá se vino a corregir: un título en
+        // blanco es un descuido, no una orden.
+        const cuerpo = { tipo: 'campo', producto: e.producto, campo: e.tipo, valor };
+        if (!EDITABLES[e.tipo].deProducto) cuerpo.indice = e.indice;
+        await editar(cuerpo);
+      }
       S.editando = null;
     } catch (err) {
       // El formato inválido se dice al lado del campo, con lo escrito a la
@@ -2451,7 +2614,7 @@ document.addEventListener('click', (ev) => {
   const expandir = ev.target.closest('[data-expandir]');
   if (expandir) {
     const id = expandir.dataset.expandir;
-    if (S.expandidos.has(id)) S.expandidos.delete(id); else S.expandidos.add(id);
+    if (S.expandidos.has(id)) S.expandidos.delete(id); else { S.expandidos.add(id); S.recienAbierto = id; }
     seguro(() => conScrollPreservado(render));
     return;
   }
@@ -2583,6 +2746,13 @@ document.addEventListener('keydown', (ev) => {
   if (ev.target.id === 'clave') { ev.preventDefault(); seguro(ACCIONES['guardar-clave']); }
 });
 
+/* Cerrar la pestaña con cambios a mano sin guardar los pierde: el catálogo
+   vive en memoria. El navegador pregunta antes; la ventana propia de la app
+   no pasa por acá, y para eso está el aviso al lado del botón de guardar. */
+window.addEventListener('beforeunload', (ev) => {
+  if (S.catalogo && S.catalogo.sin_guardar) { ev.preventDefault(); ev.returnValue = ''; }
+});
+
 /* Cualquier error que se escape queda a la vista, en vez de dejar una pantalla
    congelada sin explicación. */
 window.addEventListener('error', (ev) => { if (!S.fatal) mostrarFatal(ev.error || ev.message); });
@@ -2662,6 +2832,7 @@ function adoptarCatalogo(cat) {
   S.resultado = null;
   S.guardado = null;
   S.editando = null; S.importacion = null; S.comparacion = null;
+  S.relevamientoGuardado = null;
   S.datosAbierto = false; S.datos = {}; S.datosLineaC = false;
   S.hecho = ''; S.errorHerramienta = '';
   S.filtro = {

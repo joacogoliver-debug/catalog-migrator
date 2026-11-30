@@ -11,6 +11,7 @@ se pueda aplicar sobre otro catálogo.
 import base64
 import http.client
 import json
+import os
 import threading
 
 import pytest
@@ -26,6 +27,7 @@ UPC = "0885012345673"
 def catalogo(monkeypatch, tmp_path):
     e = backend.ESTADO
     antes = (e.productos, e.artista, e.diagnostico, e.catalogo_id, e.importacion)
+    guardados = set(e.guardados)
     monkeypatch.setattr(backend, "dir_datos", lambda: str(tmp_path))
     a = _track(track="Uno", isrc="ARAAA2000001", dur=200)
     a["isrc_nivel"] = "inferido"
@@ -35,6 +37,8 @@ def catalogo(monkeypatch, tmp_path):
     e.guardar_catalogo([p, q], "Fulano", {"canal": "Fulano - Topic", "via": "busqueda", "temas": 3})
     yield e
     e.productos, e.artista, e.diagnostico, e.catalogo_id, e.importacion = antes
+    e.cambios = e.cambios_guardados = 0
+    e.relevamiento_guardado, e.guardados = "", guardados
 
 
 def _b64(datos: bytes) -> str:
@@ -202,7 +206,15 @@ def test_las_rutas_nuevas_exigen_el_token():
     try:
         puerto = servidor.server_address[1]
         cuerpo = json.dumps({"tipo": "upc", "producto": "p002", "valor": UPC})
-        for ruta in ("/api/editar", "/api/importar", "/api/importar/aplicar", "/api/abrir", "/api/comparar"):
+        rutas = (
+            "/api/editar",
+            "/api/importar",
+            "/api/importar/aplicar",
+            "/api/abrir",
+            "/api/comparar",
+            "/api/relevamiento/guardar",
+        )
+        for ruta in rutas:
             c = http.client.HTTPConnection("127.0.0.1", puerto, timeout=5)
             c.request("POST", ruta, cuerpo, {"Content-Type": "application/json"})
             assert c.getresponse().status == 403, ruta
@@ -217,3 +229,185 @@ def test_las_rutas_nuevas_exigen_el_token():
     finally:
         servidor.shutdown()
         servidor.server_close()
+
+
+# ============================================================
+# Corregir título, fecha, sello y orden
+# ============================================================
+
+
+def test_corregir_un_campo_y_deshacerlo_por_la_ruta(catalogo):
+    cat = backend.api_editar({"tipo": "campo", "producto": "p001", "campo": "title", "valor": "Disco Uno"})
+    assert (cat["productos"][0]["titulo"], cat["productos"][0]["previo"]) == ("Disco Uno", {"title": "Disco"})
+    cat = backend.api_editar(
+        {"tipo": "campo", "producto": "p001", "campo": "track", "valor": "Uno!", "indice": 0}
+    )
+    assert cat["productos"][0]["detalle"][0]["titulo_editado"] is True
+    cat = backend.api_editar({"tipo": "campo", "producto": "p001", "campo": "title", "valor": ""})
+    assert (cat["productos"][0]["titulo"], cat["productos"][0]["previo"]) == ("Disco", {})
+
+
+@pytest.mark.parametrize(
+    "cuerpo",
+    [
+        {"tipo": "campo", "producto": "p001", "campo": "release_date", "valor": "31/2/2019"},
+        {"tipo": "campo", "producto": "p001", "campo": "distributor", "valor": "Otra"},
+        {"tipo": "campo", "producto": "p001", "campo": None, "valor": "x"},
+        {"tipo": "mover", "producto": "p001", "indice": 0, "hacia": 5},
+        {"tipo": "mover", "producto": "p001", "indice": 9, "hacia": 1},
+        {"tipo": "orden", "producto": "p001", "valor": "cualquiera"},
+    ],
+)
+def test_una_correccion_que_no_se_puede_aceptar_es_un_error_para_mostrar(catalogo, cuerpo):
+    antes = INS.volcar(catalogo.productos, catalogo.artista)
+    with pytest.raises(ValueError):
+        backend.api_editar(cuerpo)
+    assert INS.volcar(catalogo.productos, catalogo.artista) == antes, "y no cambia nada"
+    assert backend._catalogo_actual()["sin_guardar"] is False
+
+
+def test_un_valor_que_no_es_texto_no_se_guarda_como_titulo(catalogo):
+    """`{"valor": {"a": 1}}` no puede terminar siendo el título «{'a': 1}»."""
+    cat = backend.api_editar({"tipo": "campo", "producto": "p001", "campo": "title", "valor": {"a": 1}})
+    assert cat["productos"][0]["titulo"] == "Disco"
+
+
+def test_mover_un_tema_y_restaurar_el_orden_por_la_ruta(catalogo):
+    cat = backend.api_editar({"tipo": "mover", "producto": "p001", "indice": 0, "hacia": 1})
+    p = cat["productos"][0]
+    assert ([t["titulo"] for t in p["detalle"]], p["orden_editado"]) == (["Dos", "Uno"], True)
+    cat = backend.api_editar({"tipo": "orden", "producto": "p001", "valor": "restaurar"})
+    p = cat["productos"][0]
+    assert ([t["titulo"] for t in p["detalle"]], p["orden_editado"]) == (["Uno", "Dos"], False)
+
+
+def test_mover_un_tema_descarta_la_propuesta_de_la_planilla(catalogo):
+    """La propuesta nombra los temas por su lugar. Con los temas en otro
+    lugar, aplicarla le pondría el código de «Dos» a «Uno»."""
+    imp = backend.api_importar(
+        {"nombre": "x.csv", "contenido": _csv(("Track", "ISRC"), ("Dos", "ARBBB2100002"))}
+    )
+    backend.api_editar({"tipo": "mover", "producto": "p001", "indice": 0, "hacia": 1})
+    with pytest.raises(ValueError):
+        backend.api_importar_aplicar({"id": imp["id"], "elegidos": imp["elegidos"]})
+    assert [t["isrc"] for t in catalogo.productos[0]["tracks"]] == ["", "ARAAA2000001"]
+
+
+# ============================================================
+# Guardar el relevamiento
+# ============================================================
+
+
+@pytest.fixture
+def descargas(monkeypatch, tmp_path):
+    carpeta = tmp_path / "Descargas"
+    carpeta.mkdir()
+    monkeypatch.setattr(backend, "carpeta_descargas", lambda: str(carpeta))
+    return carpeta
+
+
+def _leer(ruta):
+    with open(ruta, "rb") as f:
+        return INS.abrir(f.read())
+
+
+def test_guardar_deja_un_archivo_que_se_puede_reabrir_con_lo_cargado_a_mano(catalogo, descargas):
+    backend.api_editar({"tipo": "isrc", "producto": "p001", "indice": 1, "valor": "ARBBB2100002"})
+    backend.api_editar({"tipo": "campo", "producto": "p002", "campo": "label", "valor": "Discos del Sur"})
+    assert backend._catalogo_actual()["sin_guardar"] is True
+    r = backend.api_guardar_relevamiento({})
+    assert r["sin_guardar"] is False and backend._catalogo_actual()["sin_guardar"] is False
+    archivos = list(descargas.iterdir())
+    assert [a.name for a in archivos] == [r["archivo"]] and r["archivo"].startswith("Fulano")
+    productos, artista, _info = _leer(archivos[0])
+    assert artista == "Fulano" and len(productos) == 2, "el catálogo entero, no una selección"
+    assert productos[0]["tracks"][1]["isrc"] == "ARBBB2100002"
+    assert productos[1]["label"] == "Discos del Sur"
+
+
+def test_guardar_de_nuevo_reemplaza_su_archivo_y_no_suma_copias(catalogo, descargas):
+    primero = backend.api_guardar_relevamiento({})["ruta"]
+    backend.api_editar({"tipo": "campo", "producto": "p001", "campo": "title", "valor": "Disco Uno"})
+    segundo = backend.api_guardar_relevamiento({})["ruta"]
+    assert primero == segundo and len(list(descargas.iterdir())) == 1
+    assert _leer(segundo)[0][0]["title"] == "Disco Uno"
+
+
+def test_guardar_nunca_pisa_un_archivo_que_no_escribio_esta_sesion(catalogo, descargas):
+    """En Descargas ya hay un relevamiento de este artista, de otro día."""
+    ajeno = descargas / backend.api_guardar_relevamiento({})["archivo"]
+    ajeno.write_text("de otro día", encoding="utf-8")
+    catalogo.relevamiento_guardado = ""
+    catalogo.guardados.clear()
+    r = backend.api_guardar_relevamiento({})
+    assert ajeno.read_text(encoding="utf-8") == "de otro día"
+    assert r["ruta"] != str(ajeno) and len(list(descargas.iterdir())) == 2
+
+
+def test_si_el_archivo_guardado_ya_no_esta_se_escribe_uno_nuevo(catalogo, descargas):
+    primero = backend.api_guardar_relevamiento({})["ruta"]
+    os.remove(primero)
+    assert _leer(backend.api_guardar_relevamiento({})["ruta"])[1] == "Fulano"
+
+
+def test_si_no_se_puede_escribir_es_un_error_para_mostrar_y_no_queda_nada_a_medias(
+    catalogo, monkeypatch, tmp_path
+):
+    monkeypatch.setattr(backend, "carpeta_descargas", lambda: str(tmp_path / "no-existe"))
+    backend.api_editar({"tipo": "campo", "producto": "p001", "campo": "label", "valor": "X"})
+    with pytest.raises(ValueError):
+        backend.api_guardar_relevamiento({})
+    assert backend._catalogo_actual()["sin_guardar"] is True, "sigue sin guardar"
+    assert not list(tmp_path.glob("**/*.parcial"))
+
+
+def test_guardar_sin_catalogo_o_con_el_de_otra_pestana_se_rechaza(catalogo, descargas):
+    with pytest.raises(ValueError):
+        backend.api_guardar_relevamiento({"catalogo_id": "otro"})
+    catalogo.productos = []
+    with pytest.raises(ValueError):
+        backend.api_guardar_relevamiento({})
+    assert not list(descargas.iterdir())
+
+
+def test_un_relevamiento_nuevo_no_hereda_los_cambios_sin_guardar_ni_el_archivo(catalogo, descargas):
+    backend.api_editar({"tipo": "campo", "producto": "p001", "campo": "label", "valor": "X"})
+    primero = backend.api_guardar_relevamiento({})["ruta"]
+    backend.api_editar({"tipo": "campo", "producto": "p001", "campo": "label", "valor": "Y"})
+    otro = _producto(title="De otro", tracks=[_track(track="Solo", dur=100)])
+    catalogo.guardar_catalogo([otro], "Mengano", {})
+    assert backend._catalogo_actual()["sin_guardar"] is False
+    segundo = backend.api_guardar_relevamiento({})["ruta"]
+    assert segundo != primero, "el de Fulano no se reemplaza con el de Mengano"
+    assert _leer(primero)[1] == "Fulano"
+
+
+def test_aplicar_una_planilla_cuenta_como_cambio_sin_guardar(catalogo):
+    imp = backend.api_importar(
+        {"nombre": "x.csv", "contenido": _csv(("Track", "ISRC"), ("Dos", "ARBBB2100002"))}
+    )
+    assert backend._catalogo_actual()["sin_guardar"] is False, "proponer no cambia nada"
+    backend.api_importar_aplicar({"id": imp["id"], "elegidos": imp["elegidos"]})
+    assert backend._catalogo_actual()["sin_guardar"] is True
+
+
+def test_el_archivo_guardado_se_puede_mostrar_en_su_carpeta(catalogo, descargas, monkeypatch):
+    vistos = []
+    monkeypatch.setattr(backend, "mostrar_en_carpeta", vistos.append)
+    r = backend.api_guardar_relevamiento({})
+    backend.api_mostrar({"ruta": r["ruta"]})
+    assert vistos == [r["ruta"]]
+
+
+@pytest.mark.parametrize(
+    "artista",
+    ["..\\..\\Windows\\x", "../../etc/passwd", "a/b:c*?", "x" * 400, ""],
+    ids=["barras-de-windows", "barras", "caracteres-prohibidos", "larguisimo", "vacio"],
+)
+def test_un_artista_hostil_no_saca_el_archivo_de_descargas(catalogo, descargas, artista):
+    """El artista puede venir de un relevamiento que mandó otra persona."""
+    catalogo.artista = artista
+    r = backend.api_guardar_relevamiento({})
+    assert os.path.dirname(os.path.abspath(r["ruta"])) == str(descargas)
+    assert [a.name for a in descargas.iterdir()] == [r["archivo"]]
+    assert len(r["archivo"]) < 140

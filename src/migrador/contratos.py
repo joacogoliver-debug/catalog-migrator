@@ -182,6 +182,11 @@ class Track(TypedDict):
     # Lo que tenía antes de que el usuario lo cambiara, para deshacer: el
     # ISRC, cómo se había obtenido, su nivel y la confianza del cruce.
     isrc_previo: NotRequired[dict[str, str]]
+    # El título que trajo el relevamiento, cuando el usuario lo corrigió
+    # (`{"track": …}`), y el lugar que ocupaba el tema antes de que moviera el
+    # orden. Para deshacer. Ver `ediciones.poner_campo` y `mover_tema`.
+    previo: NotRequired[dict[str, str]]
+    lugar_previo: NotRequired[int]
     # Cómo se comprobó que el álbum del que salió el UPC es este release:
     # "fecha" (título y fecha), "titulo" (sólo el título), una de las formas de
     # `completitud.verificar_por_tracklist` ("exacto", "sin_fecha", "isrc",
@@ -305,6 +310,13 @@ class Producto(TypedDict):
     upc_respaldo: NotRequired[str]
     # El UPC y su nivel de antes de que el usuario lo cambiara, para deshacer.
     upc_previo: NotRequired[dict[str, str]]
+    # El título, la fecha (con su año y su fuente) y el sello de antes de que
+    # el usuario los corrigiera, sólo los que tocó. Para deshacer.
+    previo: NotRequired[dict[str, str]]
+    # "manual" cuando el orden lo confirmó o lo cambió el usuario, y cómo
+    # estaba antes: `{"sin_confirmar": bool, "orden_como": str}`.
+    orden_como: NotRequired[str]
+    orden_previo: NotRequired[dict[str, Any]]
     # Lo que el usuario completó de lo que ninguna fuente pública trae (género,
     # idioma, explicit, línea ©, territorios…), por columna de la hoja de
     # ingesta. Ver `ediciones.CAMPOS_A_COMPLETAR`.

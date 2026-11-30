@@ -9,7 +9,7 @@ Sin dónde ponerlos, cada uno de esos datos se tipeaba en un Excel de
 trescientas filas, después de armado el paquete, y la validación ya no los
 miraba.
 
-Este módulo es ese lugar. Tres cosas se pueden cambiar, y las tres quedan
+Este módulo es ese lugar. Cinco cosas se pueden cambiar, y todas quedan
 dichas como lo que son:
 
   - **Un ISRC o un UPC.** Se valida el formato antes de aceptarlo (un código
@@ -20,6 +20,13 @@ dichas como lo que son:
     catálogo o para los productos elegidos.
   - **La elección entre candidatos**, cuando el relevamiento encontró dos
     grabaciones posibles y no eligió (ver `completitud.completar_isrc`).
+  - **Lo que la validación marca y la app no dejaba arreglar**: el título de
+    un release o de un tema, la fecha de lanzamiento y el sello. La validación
+    decía «falta el sello» o «el título trae ruido» y la única salida era
+    arreglarlo en la planilla, después de armado el paquete, donde ya nadie
+    volvía a validar. Se guarda lo que había, para deshacer.
+  - **El orden de los temas.** Cuando el orden es estimado, quien conoce el
+    disco lo confirma como está o mueve los temas a su lugar.
 
 Nada de esto es «inventar metadata»: lo escribe quien conoce el catálogo, y la
 hoja y la validación dicen que salió de ahí.
@@ -29,13 +36,13 @@ No se importa nada que toque la red.
 """
 
 import re
+from collections.abc import Mapping
+from datetime import date
 
 from . import evidencia
-from collections.abc import Mapping
-
 from .contratos import CAMPOS_A_COMPLETAR, Producto, Track
 from .i18n import T
-from .productos import asignar_carpetas
+from .productos import SIN_ALBUM, asignar_carpetas
 from .texto import sin_acentos
 from .validar import isrc_valido, upc_valido
 
@@ -220,6 +227,293 @@ def sugerir_linea_c(p: Producto) -> str:
     if not anio or not titular:
         return ""
     return f"© {anio} {titular}"
+
+
+# ============================================================
+# Título, fecha y sello
+# ============================================================
+
+# Lo que se puede corregir además de los códigos. Es una lista cerrada: por
+# acá no se cambia la distribuidora (es un dato del relevamiento, y de él sale
+# todo lo de «está en dos distribuidoras») ni el tipo de producto.
+CAMPOS_DE_PRODUCTO = ("title", "release_date", "label")
+CAMPOS_DE_TEMA = ("track",)
+
+_RE_FECHA_ISO = re.compile(r"(\d{4})-(\d{1,2})-(\d{1,2})")
+_RE_FECHA_DMA = re.compile(r"(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})")
+_RE_ANIO = re.compile(r"\d{4}")
+
+
+def normalizar_fecha(valor) -> tuple[str, int]:
+    """La fecha que escribió el usuario, como (AAAA-MM-DD, año).
+
+    Se acepta como la escribe cada uno: `2019-03-08`, `8/3/2019` (día primero,
+    que es como se escribe acá) o sólo el año, `2019`, cuando el día no se
+    sabe: en ese caso la fecha queda vacía, y la hoja la sigue pidiendo. Una
+    fecha que no existe en el calendario se rechaza; una que existe pero es
+    absurda la marca la validación, que para eso ya tiene sus reglas.
+    """
+    texto = str(valor or "").strip()
+    if _RE_ANIO.fullmatch(texto):
+        anio = int(texto)
+        if not 1000 <= anio <= 9999:
+            raise EdicionInvalida(T("edi.fecha_invalida", fecha=texto[:40]))
+        return "", anio
+    m = _RE_FECHA_ISO.fullmatch(texto)
+    if m:
+        a, mes, d = (int(x) for x in m.groups())
+    else:
+        m = _RE_FECHA_DMA.fullmatch(texto)
+        if not m:
+            raise EdicionInvalida(T("edi.fecha_invalida", fecha=texto[:40]))
+        d, mes, a = (int(x) for x in m.groups())
+    try:
+        fecha = date(a, mes, d)
+    except ValueError:
+        raise EdicionInvalida(T("edi.fecha_invalida", fecha=texto[:40])) from None
+    return fecha.isoformat(), fecha.year
+
+
+def _es_single_suelto(p: Producto) -> bool:
+    """Un tema solo, sin álbum: el título del producto ES el del tema."""
+    ts = p["tracks"]
+    return len(ts) == 1 and (ts[0].get("album") or SIN_ALBUM) == SIN_ALBUM
+
+
+def _guardar_previo(donde, campo, valor):
+    previo = dict(donde.get("previo") or {})
+    if campo not in previo:
+        previo[campo] = "" if valor is None else str(valor)
+        donde["previo"] = previo
+
+
+def _olvidar_previo(donde, campo):
+    previo = dict(donde.get("previo") or {})
+    previo.pop(campo, None)
+    if previo:
+        donde["previo"] = previo
+    else:
+        donde.pop("previo", None)
+
+
+def _poner_texto(donde, campo, valor: str):
+    """Pone un texto y recuerda el que había. Si se vuelve a escribir el
+    original, no queda nada marcado: no es una corrección."""
+    original = (donde.get("previo") or {}).get(campo)
+    if original is not None and valor == original:
+        donde[campo] = original
+        _olvidar_previo(donde, campo)
+        return
+    if valor == (donde.get(campo) or ""):
+        return
+    _guardar_previo(donde, campo, donde.get(campo) or "")
+    donde[campo] = valor
+
+
+def _restaurar_texto(donde, campo):
+    previo = donde.get("previo") or {}
+    if campo in previo:
+        donde[campo] = previo[campo]
+        _olvidar_previo(donde, campo)
+
+
+def _restaurar_fecha(p: Producto):
+    previo = p.get("previo") or {}
+    if "release_date" not in previo:
+        return
+    p["release_date"] = previo["release_date"]
+    anio = previo.get("release_year", "")
+    p["release_year"] = int(anio) if anio.isdigit() else ""
+    if previo.get("fecha_fuente"):
+        p["fecha_fuente"] = previo["fecha_fuente"]
+    for clave in ("release_date", "release_year", "fecha_fuente"):
+        _olvidar_previo(p, clave)
+
+
+def _poner_fecha(p: Producto, valor):
+    fecha, anio = normalizar_fecha(valor)
+    previo = p.get("previo") or {}
+    if (
+        "release_date" in previo
+        and fecha == previo["release_date"]
+        and str(anio) == previo.get("release_year")
+    ):
+        _restaurar_fecha(p)
+        return
+    if fecha == (p.get("release_date") or "") and anio == p.get("release_year"):
+        return
+    # La fecha, el año y de dónde había salido van juntos: deshacer devuelve
+    # los tres, y una fecha que era «de Deezer» deja de serlo al escribirla.
+    _guardar_previo(p, "release_date", p.get("release_date") or "")
+    _guardar_previo(p, "release_year", p.get("release_year") or "")
+    _guardar_previo(p, "fecha_fuente", p.get("fecha_fuente") or "")
+    p["release_date"], p["release_year"] = fecha, anio
+    p.pop("fecha_fuente", None)
+
+
+def poner_campo(productos: list[Producto], product_id, campo, valor, indice=None) -> Producto:
+    """Corrige el título, la fecha o el sello de un producto, o el título de
+    un tema (con `indice`). Con el valor vacío se deshace la corrección.
+
+    Lo que había queda guardado en `previo`, en el producto o en el tema. En
+    un single suelto el título del producto y el del tema son el mismo dato:
+    corregir uno corrige el otro, y deshacer uno deshace el otro.
+    """
+    p = _producto(productos, product_id)
+    if indice is None:
+        if campo not in CAMPOS_DE_PRODUCTO:
+            raise EdicionInvalida(T("edi.campo_desconocido", campo=str(campo)[:80]))
+        t = None
+    else:
+        if campo not in CAMPOS_DE_TEMA:
+            raise EdicionInvalida(T("edi.campo_desconocido", campo=str(campo)[:80]))
+        t = _track(p, indice)
+    limpio = limpiar_dato(valor)
+    if not limpio:
+        return restaurar_campo(productos, product_id, campo, indice)
+
+    if campo == "release_date":
+        _poner_fecha(p, limpio)
+    elif campo == "label":
+        _poner_texto(p, "label", limpio)
+    else:
+        # Un título. Si es un single suelto, van los dos a la vez.
+        juntos = _es_single_suelto(p) and p.get("title") == p["tracks"][0].get("track")
+        if t is None:
+            _poner_texto(p, "title", limpio)
+            if juntos:
+                _poner_texto(p["tracks"][0], "track", limpio)
+        else:
+            _poner_texto(t, "track", limpio)
+            if juntos:
+                _poner_texto(p, "title", limpio)
+    # La carpeta lleva el año y el título.
+    asignar_carpetas(productos)
+    return p
+
+
+def restaurar_campo(productos: list[Producto], product_id, campo, indice=None) -> Producto:
+    """Vuelve al título, la fecha o el sello que trajo el relevamiento."""
+    p = _producto(productos, product_id)
+    if indice is None and campo not in CAMPOS_DE_PRODUCTO:
+        raise EdicionInvalida(T("edi.campo_desconocido", campo=str(campo)[:80]))
+    if indice is not None and campo not in CAMPOS_DE_TEMA:
+        raise EdicionInvalida(T("edi.campo_desconocido", campo=str(campo)[:80]))
+    if campo == "release_date":
+        _restaurar_fecha(p)
+    elif campo == "label":
+        _restaurar_texto(p, "label")
+    else:
+        juntos = _es_single_suelto(p) and p.get("title") == p["tracks"][0].get("track")
+        if indice is None:
+            _restaurar_texto(p, "title")
+            if juntos:
+                _restaurar_texto(p["tracks"][0], "track")
+        else:
+            _restaurar_texto(_track(p, indice), "track")
+            if juntos:
+                _restaurar_texto(p, "title")
+    asignar_carpetas(productos)
+    return p
+
+
+# ============================================================
+# El orden de los temas
+# ============================================================
+
+
+def _lugares(p: Producto) -> list[tuple[int | None, int | None]]:
+    """Los lugares del producto, en orden: (disco, número) de cada posición.
+
+    Mover un tema no inventa números: los lugares son los que hay, y los temas
+    cambian de lugar entre sí. Así un disco doble sigue siendo doble, y un
+    orden estimado (1, 2, 3…) sigue numerado de corrido.
+    """
+    lugares: list[tuple[int | None, int | None]] = [
+        (t.get("disc_number"), t.get("track_number")) for t in p["tracks"]
+    ]
+    if any(n is None for _d, n in lugares):
+        return [(None, i) for i in range(1, len(lugares) + 1)]
+    return lugares
+
+
+def _ocupar(p: Producto, lugares):
+    for t, (disco, numero) in zip(p["tracks"], lugares, strict=True):
+        t["track_number"] = numero
+        if disco:
+            t["disc_number"] = disco
+        else:
+            t.pop("disc_number", None)
+
+
+def _recordar_orden(p: Producto):
+    if "orden_previo" in p:
+        return
+    p["orden_previo"] = {
+        "sin_confirmar": bool(p.get("order_unconfirmed")),
+        "orden_como": p.get("orden_como") or "",
+    }
+    for i, t in enumerate(p["tracks"]):
+        t["lugar_previo"] = i
+
+
+def mover_tema(productos: list[Producto], product_id, indice, hacia) -> Producto:
+    """Sube (`hacia` -1) o baja (+1) un tema un lugar.
+
+    El orden pasa a ser el que dijo el usuario: deja de ser estimado, y queda
+    dicho que se confirmó a mano. Mover el primero hacia arriba o el último
+    hacia abajo no hace nada.
+    """
+    p = _producto(productos, product_id)
+    _track(p, indice)
+    i = int(indice)
+    try:
+        paso = int(hacia)
+    except (TypeError, ValueError):
+        raise EdicionInvalida(T("edi.track_no_existe")) from None
+    if paso not in (-1, 1):
+        raise EdicionInvalida(T("edi.track_no_existe"))
+    j = i + paso
+    if not 0 <= j < len(p["tracks"]):
+        return p
+    lugares = _lugares(p)
+    _recordar_orden(p)
+    ts = p["tracks"]
+    ts[i], ts[j] = ts[j], ts[i]
+    _ocupar(p, lugares)
+    p["order_unconfirmed"], p["orden_como"] = False, evidencia.MANUAL
+    return p
+
+
+def confirmar_orden(productos: list[Producto], product_id) -> Producto:
+    """El orden estimado está bien: lo dice quien conoce el disco."""
+    p = _producto(productos, product_id)
+    if not p.get("order_unconfirmed"):
+        return p
+    _recordar_orden(p)
+    p["order_unconfirmed"], p["orden_como"] = False, evidencia.MANUAL
+    return p
+
+
+def restaurar_orden(productos: list[Producto], product_id) -> Producto:
+    """Vuelve al orden que trajo el relevamiento, estimado o no."""
+    p = _producto(productos, product_id)
+    previo = p.pop("orden_previo", None)
+    if previo is None:
+        return p
+    lugares = _lugares(p)
+    # Un tema sin lugar anterior no debería existir; si aparece, va al final y
+    # no rompe nada.
+    p["tracks"].sort(key=lambda t: t.get("lugar_previo", len(lugares)))
+    for t in p["tracks"]:
+        t.pop("lugar_previo", None)
+    _ocupar(p, lugares)
+    p["order_unconfirmed"] = bool(previo.get("sin_confirmar"))
+    if previo.get("orden_como"):
+        p["orden_como"] = str(previo["orden_como"])
+    else:
+        p.pop("orden_como", None)
+    return p
 
 
 def clave_de_columna(columna) -> str:

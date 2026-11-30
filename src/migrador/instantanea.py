@@ -96,6 +96,7 @@ _TRACK: dict[str, type] = {
     "orden_fuente": str,
     "album_deezer_id": int,
     "origen": str,
+    "lugar_previo": int,
 }
 _PRODUCTO: dict[str, type] = {
     "product_id": str,
@@ -115,7 +116,13 @@ _PRODUCTO: dict[str, type] = {
     "de_deezer": int,
     "upc_nivel": str,
     "upc_respaldo": str,
+    "orden_como": str,
 }
+# Lo que `ediciones` guarda para deshacer una corrección, en el producto y en
+# el tema. Va al archivo para que reabrirlo no convierta lo corregido en «lo
+# que trajo el relevamiento».
+_PREVIO_PRODUCTO = ("title", "release_date", "release_year", "fecha_fuente", "label")
+_PREVIO_TRACK = ("track",)
 _OBLIGATORIAS_TRACK = ("track", "duration_s")
 _TIPOS = ("single", "ep", "album")
 LARGO_MAX_TEXTO = 2000
@@ -142,9 +149,23 @@ def volcar(productos: list[Producto], artista, diag=None) -> bytes:
             prod["datos"] = dict(p.get("datos") or {})
         if p.get("upc_previo"):
             prod["upc_previo"] = dict(p.get("upc_previo") or {})
+        if p.get("previo"):
+            prod["previo"] = dict(p.get("previo") or {})
+        if "orden_previo" in p:
+            prod["orden_previo"] = {
+                "sin_confirmar": bool(p["orden_previo"].get("sin_confirmar")),
+                "orden_como": str(p["orden_previo"].get("orden_como") or ""),
+            }
         prod["tracks"] = []
         for t in p.get("tracks", []):
             tema = de(t, _TRACK)
+            # El lugar 0 es un lugar: `de` lo habría tirado por vacío.
+            if "lugar_previo" in t and "orden_previo" in p:
+                tema["lugar_previo"] = int(t["lugar_previo"])
+            else:
+                tema.pop("lugar_previo", None)
+            if t.get("previo"):
+                tema["previo"] = dict(t.get("previo") or {})
             tema["release_year"] = _anio(t.get("release_year"))
             tema["artists"] = list(t.get("artists") or [])
             tema["credits"] = {
@@ -218,6 +239,37 @@ def _leer(origen: Any, campos: dict[str, type]) -> dict[str, Any]:
     return out
 
 
+def _previo_de(v: Any, claves) -> dict[str, str]:
+    """Lo que había antes de una corrección. A diferencia de `_mapa_de_textos`
+    conserva los vacíos: «antes no había sello» es un dato, y es a lo que
+    vuelve el deshacer."""
+    if not isinstance(v, dict):
+        return {}
+    return {k: _texto(v[k], 300) for k in claves if isinstance(v.get(k), str)}
+
+
+def _orden_de(crudo: Any, leido: dict[str, Any], p: Producto):
+    """El orden que el usuario confirmó o cambió, y lo que hace falta para
+    deshacerlo. Si los lugares anteriores no cierran (no son una permutación de
+    los temas que hay), no se conserva el deshacer: queda el orden del archivo,
+    confirmado a mano, y nada más."""
+    if leido.get("orden_como") != evidencia.MANUAL:
+        for t in p["tracks"]:
+            t.pop("lugar_previo", None)
+        return
+    p["orden_como"] = evidencia.MANUAL
+    previo = crudo.get("orden_previo")
+    lugares = [t.get("lugar_previo") for t in p["tracks"]]
+    if isinstance(previo, dict) and sorted(x for x in lugares if x is not None) == list(range(len(lugares))):
+        p["orden_previo"] = {
+            "sin_confirmar": previo.get("sin_confirmar") is True,
+            "orden_como": _texto(previo.get("orden_como"), 20),
+        }
+    else:
+        for t in p["tracks"]:
+            t.pop("lugar_previo", None)
+
+
 def _track_de(crudo: Any) -> Track | None:
     leido = _leer(crudo, _TRACK)
     if not all(k in leido for k in _OBLIGATORIAS_TRACK[:1]):
@@ -268,10 +320,14 @@ def _track_de(crudo: Any) -> Track | None:
         "orden_fuente",
         "album_deezer_id",
         "origen",
+        "lugar_previo",
     )
     for clave in opcionales:
         if clave in leido:
             t[clave] = leido[clave]
+    corregido = _previo_de(crudo.get("previo"), _PREVIO_TRACK)
+    if corregido:
+        t["previo"] = corregido
     candidatos = crudo.get("isrc_candidatos")
     if isinstance(candidatos, list):
         limpios = [
@@ -325,6 +381,10 @@ def _producto_de(crudo: Any, n: int, artista: str) -> Producto | None:
     for clave in ("fecha_fuente", "origen", "de_deezer", "upc_nivel", "upc_respaldo"):
         if clave in leido:
             p[clave] = leido[clave]
+    corregido = _previo_de(crudo.get("previo"), _PREVIO_PRODUCTO)
+    if corregido:
+        p["previo"] = corregido
+    _orden_de(crudo, leido, p)
     for clave in ("tambien_en", "faltan_temas"):
         lista = _lista_de_textos(crudo.get(clave))
         if lista:
@@ -415,12 +475,25 @@ def _isrcs(p: Producto) -> set[str]:
     return {t["isrc"] for t in p.get("tracks", []) if t.get("isrc")}
 
 
+def _nombres(x: Any, campo: str) -> set[str]:
+    """El título de ahora y el que trajo el relevamiento, si se corrigió a
+    mano. Del otro lado está el que publica la tienda, que puede ser
+    cualquiera de los dos: se compara contra ambos."""
+    nombres = {x.get(campo) or ""}
+    antes = (x.get("previo") or {}).get(campo)
+    if antes:
+        nombres.add(antes)
+    return nombres
+
+
 def _mismo_release(a: Producto, b: Producto) -> bool:
     """Si dos productos, de dos relevamientos, son el mismo release."""
     if a.get("upc") and b.get("upc") and gtin13(a["upc"]) == gtin13(b["upc"]):
         return True
-    if not album_coincide(
-        a.get("title") or "", b.get("title") or "", a.get("release_date") or "", b.get("release_date") or ""
+    if not any(
+        album_coincide(ta, tb, a.get("release_date") or "", b.get("release_date") or "")
+        for ta in _nombres(a, "title")
+        for tb in _nombres(b, "title")
     ):
         return False
     # El mismo título: además tiene que parecerse por dentro. Dos singles que
@@ -428,16 +501,18 @@ def _mismo_release(a: Producto, b: Producto) -> bool:
     isrc_a, isrc_b = _isrcs(a), _isrcs(b)
     if isrc_a and isrc_b and isrc_a & isrc_b:
         return True
-    titulos_a = {comparable(t.get("track") or "") for t in a.get("tracks", [])}
-    titulos_b = {comparable(t.get("track") or "") for t in b.get("tracks", [])}
+    titulos_a = {comparable(n) for t in a.get("tracks", []) for n in _nombres(t, "track")}
+    titulos_b = {comparable(n) for t in b.get("tracks", []) for n in _nombres(t, "track")}
     comunes = len(titulos_a & titulos_b)
     return comunes >= max(1, min(len(titulos_a), len(titulos_b)) // 2)
 
 
 def _mismo_tema(a: Track, b: Track) -> bool:
-    if comparable(a.get("track") or "") != comparable(b.get("track") or ""):
-        return False
-    if not misma_version(a.get("track") or "", b.get("track") or ""):
+    if not any(
+        comparable(na) == comparable(nb) and misma_version(na, nb)
+        for na in _nombres(a, "track")
+        for nb in _nombres(b, "track")
+    ):
         return False
     da, db = int(a.get("duration_s") or 0), int(b.get("duration_s") or 0)
     return not (da and db) or abs(da - db) <= 2 * MARGEN_DURACION

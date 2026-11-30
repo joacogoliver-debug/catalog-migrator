@@ -651,7 +651,8 @@ tbody .td-check::before {
 
 tr.fila-detalle > td { background: var(--panel-alto); padding: 0 !important; height: auto; }
 /* Se despliega desde cero alto al insertarse: la fila es nueva en cada render,
-   así que la transición arranca por @starting-style. */
+   así que la transición arranca por @starting-style. Sólo la que se acaba de
+   abrir (`.recien`): si no, cada corrección hecha adentro la volvía a desplegar. */
 .detalle-inner {
   padding: var(--e-3) var(--e-3) var(--e-3) calc(var(--w-indice) + var(--w-expandir));
   display: grid; grid-template-rows: 1fr; opacity: 1;
@@ -659,7 +660,7 @@ tr.fila-detalle > td { background: var(--panel-alto); padding: 0 !important; hei
 }
 .detalle-inner > table { min-height: 0; overflow: hidden; }
 @starting-style {
-  .detalle-inner { grid-template-rows: 0fr; opacity: 0; }
+  .detalle-inner.recien { grid-template-rows: 0fr; opacity: 0; }
 }
 table.sub { width: 100%; border-collapse: collapse; font-size: var(--t-dato); }
 table.sub th {
@@ -988,7 +989,29 @@ table.sub tbody tr:hover .accion-codigo, .fila-upc:hover .accion-codigo,
 .editor-codigo .hint-error { flex-basis: 100%; white-space: normal; max-width: 60ch; font-family: var(--sans); }
 .candidatos { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); white-space: normal; }
 .candidato { font-family: var(--mono); }
+.input-texto { width: min(44ch, 100%); height: var(--h-denso); padding: 0 var(--e-2); font-size: var(--t-dato); }
+.celda-tema { white-space: normal; }
 .fila-upc { margin: var(--e-3) 0 0; padding: 0 var(--e-3); color: var(--texto-2); }
+/* El título, la fecha y el sello del producto, en un renglón que se parte
+   solo cuando no entra. */
+.fila-ficha { display: flex; flex-wrap: wrap; gap: var(--e-2) var(--e-6); }
+.fila-ficha .celda-codigo { white-space: normal; }
+.fila-ficha:hover .accion-codigo, .fila-orden .link-inline { opacity: 1; }
+.fila-orden .link-inline { margin-left: var(--e-1); font-size: inherit; }
+
+/* Las flechas para cambiar un tema de lugar. Chicas y al lado del número:
+   aparecen con la fila, igual que «cambiar». */
+.celda-numero { white-space: nowrap; }
+.mover { display: inline-flex; gap: 2px; margin-left: var(--e-2); vertical-align: middle; }
+.btn-mover {
+  margin: 0; padding: 0; width: 20px; height: 20px; line-height: 1;
+  display: inline-grid; place-items: center;
+  font-family: var(--mono); font-size: var(--t-micro); color: var(--texto-2);
+  background: transparent; border: 1px solid var(--borde); border-radius: var(--r-control); cursor: pointer;
+}
+.btn-mover:hover:not(:disabled) { color: var(--texto); border-color: var(--texto-3); }
+.btn-mover:disabled { opacity: 0 !important; cursor: default; }
+.sin-guardar { color: var(--atencion); align-self: center; }
 .fila-upc .rotulo {
   font-family: var(--mono); font-size: var(--t-nano);
   letter-spacing: var(--tracking-mono); text-transform: uppercase; color: var(--texto-3);

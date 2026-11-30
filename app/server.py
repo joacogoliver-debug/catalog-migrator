@@ -53,6 +53,7 @@ Endpoints:
   GET  /api/descargar/<id>    baja el ZIP (streaming), con la cabecera del token
   GET  /descargar/<ticket>    baja el ZIP con el ticket: es lo que usa el botón
   POST /api/guardar/<id>      copia el ZIP a la carpeta Descargas (ventana de macOS)
+  POST /api/relevamiento/guardar   deja en Descargas el relevamiento como está, con lo cargado a mano
   POST /api/mostrar           muestra en su carpeta un paquete ya guardado
   POST /api/tidal/...         conexión opcional de Tidal
 """
@@ -450,6 +451,14 @@ class Estado:
         # La propuesta de la última planilla importada, hasta que se aplique o
         # se descarte: {"id", "catalogo_id", "propuesta"}. Una sola por vez.
         self.importacion: dict[str, Any] | None = None
+        # Cuántas veces se cambió el catálogo a mano, y cuántas llevaba cuando
+        # se guardó el relevamiento por última vez. La diferencia es lo que se
+        # pierde si la app se cierra ahora, y la interfaz lo dice.
+        self.cambios = 0
+        self.cambios_guardados = 0
+        # Dónde quedó el relevamiento guardado de ESTE catálogo, para que
+        # guardarlo de nuevo reemplace ese archivo en vez de sumar copias.
+        self.relevamiento_guardado = ""
         # Sin anotar, el tipo deducido sería None y guardar la sesión daría
         # error de tipos. Se escribe suelto para no importar `audio` acá.
         self.tidal: "audio_mod.TidalSession | None" = None
@@ -484,6 +493,13 @@ class Estado:
             self.catalogo_id = secrets.token_hex(6)
             # La propuesta de una planilla era sobre el catálogo de antes.
             self.importacion = None
+            self.cambios = self.cambios_guardados = 0
+            self.relevamiento_guardado = ""
+
+    def cambio(self):
+        """Anota que el catálogo se cambió a mano."""
+        with self.lock:
+            self.cambios += 1
 
     def zips_anteriores(self):
         """Borra los ZIP de paquetes anteriores. Se llama al armar uno nuevo: la
@@ -592,6 +608,10 @@ def producto_json(p):
         # cargó el usuario (ver `ediciones`).
         "upc_nivel": p.get("upc_nivel") or "",
         "upc_editado": "upc_previo" in p,
+        # Lo que el usuario corrigió y lo que había: {"title": …, "label": …,
+        # "release_date": …}, sólo lo que tocó. Y si confirmó o movió el orden.
+        "previo": dict(p.get("previo") or {}),
+        "orden_editado": "orden_previo" in p,
         "sin_confirmar": int(p.get("isrc_sin_confirmar") or 0),
         "datos": dict(p.get("datos") or {}),
         "detalle": [
@@ -605,6 +625,7 @@ def producto_json(p):
                 "origen": t.get("origen") or "",
                 "nivel": t.get("isrc_nivel") or "",
                 "editado": "isrc_previo" in t,
+                "titulo_editado": "track" in (t.get("previo") or {}),
                 "candidatos": [
                     {"isrc": c.get("isrc", ""), "duracion": _mmss(c.get("duracion_s"))}
                     for c in (t.get("isrc_candidatos") or [])
@@ -626,6 +647,8 @@ def catalogo_json(productos, artista, diag=None):
         "evidencia": EV.resumen(productos),
         # Los campos que el usuario puede cargar, en el orden de la hoja.
         "campos": list(ED.CAMPOS_A_COMPLETAR),
+        # Hay cambios hechos a mano que todavía no están en ningún archivo.
+        "sin_guardar": ESTADO.cambios > ESTADO.cambios_guardados,
         "filtros": {
             "distribuidoras": P.distributor_options(productos),
             "anio_min": desde,
@@ -660,17 +683,29 @@ def guardar_en_descargas(ruta_zip):
 
     Nunca pisa un archivo: si el nombre está tomado, le agrega un número.
     """
-    carpeta = carpeta_descargas()
-    base, ext = os.path.splitext(os.path.basename(ruta_zip))
+    destino = _nombre_libre(carpeta_descargas(), os.path.basename(ruta_zip))
+    _dejar(destino, lambda parcial: shutil.copyfile(ruta_zip, parcial))
+    return destino
+
+
+def _nombre_libre(carpeta, nombre):
+    """Una ruta en `carpeta` que no pisa nada: si el nombre está tomado, le
+    agrega un número."""
+    base, ext = os.path.splitext(nombre)
     destino, n = os.path.join(carpeta, base + ext), 1
     while os.path.exists(destino):
         n += 1
         destino = os.path.join(carpeta, f"{base} ({n}){ext}")
-    # A un nombre provisorio y después al definitivo: si la copia se corta, no
-    # queda en Descargas un ZIP a medias con el nombre del paquete.
+    return destino
+
+
+def _dejar(destino, escribir):
+    """Escribe `destino` con `escribir(ruta)` y lo anota como guardado por esta
+    sesión. A un nombre provisorio y después al definitivo: si se corta, no
+    queda en Descargas un archivo a medias con el nombre del bueno."""
     parcial = destino + ".parcial"
     try:
-        shutil.copyfile(ruta_zip, parcial)
+        escribir(parcial)
         os.replace(parcial, destino)
     except OSError:
         if os.path.exists(parcial):
@@ -678,6 +713,52 @@ def guardar_en_descargas(ruta_zip):
         raise
     with ESTADO.lock:
         ESTADO.guardados.add(destino)
+
+
+def _escribir_bytes(datos):
+    def escribir(ruta):
+        with open(ruta, "wb") as f:
+            f.write(datos)
+            f.flush()
+            os.fsync(f.fileno())
+
+    return escribir
+
+
+def guardar_relevamiento():
+    """Deja en Descargas el relevamiento como está ahora, y devuelve dónde.
+
+    Por qué existe. Lo que el usuario carga a mano (un código, un título, la
+    planilla de su distribuidora) vivía sólo en memoria hasta que armaba un
+    paquete, y el paquete trae el relevamiento de lo que eligió, no del
+    catálogo entero. Cerrar la app antes era perder una hora de trabajo. La
+    app sigue sin escribir nada por su cuenta: esto pasa cuando se lo piden.
+
+    La primera vez elige un nombre que no pise nada. Las siguientes reemplazan
+    ESE archivo, el que esta sesión escribió para este catálogo: guardar cinco
+    veces deja un archivo y no cinco. Nunca reemplaza uno que no escribió ella.
+    """
+    with ESTADO.lock:
+        if not ESTADO.productos:
+            raise ValueError(T("srv.sin_catalogo"))
+        datos = INS.volcar(ESTADO.productos, ESTADO.artista, ESTADO.diagnostico)
+        cambios, catalogo_id = ESTADO.cambios, ESTADO.catalogo_id
+        anterior = ESTADO.relevamiento_guardado
+        # `slugify` no deja barras ni puntos: el artista puede venir de un
+        # archivo ajeno, y el nombre no puede sacar el archivo de Descargas.
+        nombre = f"{R.slugify(ESTADO.artista)[:80]}{T('paq.f_instantanea')}"
+        propio = bool(anterior) and anterior in ESTADO.guardados
+    if propio and os.path.isfile(anterior):
+        destino = anterior
+    else:
+        destino = _nombre_libre(carpeta_descargas(), nombre)
+    _dejar(destino, _escribir_bytes(datos))
+    with ESTADO.lock:
+        # Si mientras se escribía se relevó otro canal, este archivo es del
+        # catálogo de antes y no hay nada que anotar en el de ahora.
+        if ESTADO.catalogo_id == catalogo_id:
+            ESTADO.relevamiento_guardado = destino
+            ESTADO.cambios_guardados = max(ESTADO.cambios_guardados, cambios)
     return destino
 
 
@@ -900,9 +981,11 @@ def api_editar(body) -> dict[str, Any]:
     """Un cambio hecho a mano sobre el catálogo. Devuelve el catálogo entero.
 
     `tipo` dice qué: "isrc" y "upc" cargan un código (vacío, lo restauran),
-    "datos" carga los campos a completar en los productos de `ids`. Lo que no
-    se puede aceptar levanta `EdicionInvalida`, que es un ValueError y llega a
-    la interfaz como un 400 con su mensaje.
+    "datos" carga los campos a completar en los productos de `ids`, "campo"
+    corrige el título, la fecha o el sello (o el título de un tema, con
+    `indice`), "mover" sube o baja un tema y "orden" confirma o restaura el
+    orden. Lo que no se puede aceptar levanta `EdicionInvalida`, que es un
+    ValueError y llega a la interfaz como un 400 con su mensaje.
     """
     _para_editar(body)
     tipo = body.get("tipo")
@@ -912,6 +995,27 @@ def api_editar(body) -> dict[str, Any]:
             ED.poner_isrc(productos, body.get("producto"), body.get("indice"), body.get("valor"))
         elif tipo == "upc":
             ED.poner_upc(productos, body.get("producto"), body.get("valor"))
+        elif tipo == "campo":
+            valor = body.get("valor")
+            ED.poner_campo(
+                productos,
+                body.get("producto"),
+                str(body.get("campo") or ""),
+                valor if isinstance(valor, str) else "",
+                indice=body.get("indice"),
+            )
+        elif tipo in ("mover", "orden"):
+            if tipo == "mover":
+                ED.mover_tema(productos, body.get("producto"), body.get("indice"), body.get("hacia"))
+            elif body.get("valor") == "confirmar":
+                ED.confirmar_orden(productos, body.get("producto"))
+            elif body.get("valor") == "restaurar":
+                ED.restaurar_orden(productos, body.get("producto"))
+            else:
+                raise ValueError(T("srv.json_invalido"))
+            # La propuesta de una planilla nombra los temas por su lugar: con
+            # los temas en otro lugar ya no dice lo mismo.
+            ESTADO.importacion = None
         elif tipo == "datos":
             datos = body.get("datos")
             ids = body.get("ids")
@@ -927,7 +1031,18 @@ def api_editar(body) -> dict[str, Any]:
                         ED.poner_datos([p], [p["product_id"]], {"c_line": ED.sugerir_linea_c(p)})
         else:
             raise ValueError(T("srv.json_invalido"))
+        ESTADO.cambio()
     return _catalogo_actual()
+
+
+def api_guardar_relevamiento(body) -> dict[str, Any]:
+    """Guarda el relevamiento en Descargas. Ver `guardar_relevamiento`."""
+    _mismo_catalogo(body)
+    try:
+        destino = guardar_relevamiento()
+    except OSError as e:
+        raise ValueError(T("srv.no_se_pudo_guardar_relevamiento", detalle=e)) from None
+    return {"ruta": destino, "archivo": os.path.basename(destino), "sin_guardar": False}
 
 
 def _archivo(body, tope):
@@ -977,6 +1092,8 @@ def api_importar_aplicar(body) -> dict[str, Any]:
         elecciones = {str(k): str(v) for k, v in elecciones.items()}
         hechos = IMP.aplicar(ESTADO.productos, imp["propuesta"], elegidos, elecciones)
         ESTADO.importacion = None
+        if any(hechos.values()):
+            ESTADO.cambio()
     return {"catalogo": _catalogo_actual(), "hechos": hechos}
 
 
@@ -1276,6 +1393,7 @@ RUTAS_POST = {
     "/api/importar": api_importar,
     "/api/importar/aplicar": api_importar_aplicar,
     "/api/abrir": api_abrir,
+    "/api/relevamiento/guardar": api_guardar_relevamiento,
     "/api/comparar": api_comparar,
     "/api/preparar": api_preparar,
     "/api/tidal/confirmar": api_tidal_confirmar,

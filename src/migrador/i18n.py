@@ -631,6 +631,10 @@ TEXTOS = {
         "es": "No se pudo guardar el paquete en la carpeta Descargas: {detalle}",
         "en": "The package could not be saved to the Downloads folder: {detalle}",
     },
+    "srv.no_se_pudo_guardar_relevamiento": {
+        "es": "No se pudo guardar el relevamiento en la carpeta Descargas: {detalle}",
+        "en": "The survey could not be saved to the Downloads folder: {detalle}",
+    },
     "srv.guardado_no_esta": {
         "es": "Ese archivo ya no está donde se guardó.",
         "en": "That file is no longer where it was saved.",
@@ -922,6 +926,37 @@ TEXTOS = {
     "val.orden_sin_confirmar": {
         "es": "El orden de los tracks es estimado por fecha de subida y no está confirmado.",
         "en": "Track order is estimated from the upload date and is not confirmed.",
+    },
+    "val.corregido_a_mano": {
+        "es": "Corregido a mano en la app: {que}.",
+        "en": "Corrected by hand in the app: {que}.",
+    },
+    "val.corr_titulo": {
+        "es": "el título (el relevamiento traía «{antes}»)",
+        "en": "the title (the survey had “{antes}”)",
+    },
+    "val.corr_fecha": {
+        "es": "la fecha (el relevamiento traía {antes})",
+        "en": "the date (the survey had {antes})",
+    },
+    "val.corr_fecha_nueva": {
+        "es": "la fecha (el relevamiento no traía ninguna)",
+        "en": "the date (the survey had none)",
+    },
+    "val.corr_sello": {
+        "es": "el sello (el relevamiento traía «{antes}»)",
+        "en": "the label (the survey had “{antes}”)",
+    },
+    "val.corr_sello_nuevo": {
+        "es": "el sello (el relevamiento no traía ninguno)",
+        "en": "the label (the survey had none)",
+    },
+    "val.corr_temas_uno": {"es": "el título de 1 tema", "en": "the title of 1 track"},
+    "val.corr_temas": {"es": "el título de {n} temas", "en": "the titles of {n} tracks"},
+    "val.corr_orden": {"es": "el orden de los temas", "en": "the track order"},
+    "val.corr_orden_confirmado": {
+        "es": "el orden de los temas, que era estimado y se confirmó como estaba",
+        "en": "the track order, which was estimated and was confirmed as it stood",
     },
     "val.solo_en_deezer": {
         "es": (
@@ -1440,6 +1475,16 @@ TEXTOS = {
         "es": "«{upc}» no es un UPC válido: {motivo}.",
         "en": "“{upc}” is not a valid UPC: {motivo}.",
     },
+    "edi.fecha_invalida": {
+        "es": (
+            "«{fecha}» no es una fecha que pueda leer. Escribila como 2019-03-08 o 8/3/2019, o "
+            "sólo el año si no sabés el día."
+        ),
+        "en": (
+            "I cannot read “{fecha}” as a date. Write it as 2019-03-08 or 8/3/2019 (day first), "
+            "or just the year if you do not know the day."
+        ),
+    },
     "edi.campo_desconocido": {
         "es": "No se puede cargar ese campo desde acá: {campo}.",
         "en": "That field cannot be set from here: {campo}.",
@@ -1639,7 +1684,8 @@ son aproximaciones y conviene verificarlos:
                           single y en el álbum, con otro número. Si no, es un estimado por fecha
                           de subida: la columna "Track Order" de la hoja de
                           ingesta dice cuál es cuál, y el reporte lo marca como
-                          "sin confirmar".
+                          "sin confirmar". Si lo confirmaste o lo cambiaste vos
+                          en la app, dice "confirmed (manual)".
 """,
         "en": """HOW THIS PACKAGE IS ORGANIZED
 =============================
@@ -1782,6 +1828,8 @@ approximations and are worth checking:
                           Otherwise it is estimated from the upload date: the
                           "Track Order" column of the ingestion sheet says which
                           is which, and the report marks it as "unconfirmed".
+                          If you confirmed or changed it yourself in the app,
+                          it says "confirmed (manual)".
 """,
     },
 }

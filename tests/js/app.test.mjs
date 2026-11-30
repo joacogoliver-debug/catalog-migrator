@@ -771,3 +771,149 @@ test('los textos de lo nuevo están en los dos idiomas', () => {
   ev(`ponerIdioma('es')`);
   assert.equal(ev(`etiquetaNivel('uno-que-no-existe')`), '');
 });
+
+/* ------------------------------------------------------------ corregir y guardar */
+
+function catalogoCorregido() {
+  ev(`
+    S.config = ${JSON.stringify(CONFIG)};
+    adoptarCatalogo({
+      catalogo_id: 'c1', artista: 'Artista', sin_guardar: true,
+      productos: [{ id: 'p1', titulo: 'Disco <b>', tipo: 'album', anio: 2019, fecha: '2019-03-08', upc: '', upc_nivel: '',
+                    sello: '', distribuidora: 'X', tracks: 3, views: 0, orden_estimado: true, orden_editado: false,
+                    con_isrc: 0, sin_confirmar: 0, datos: {}, upc_editado: false,
+                    previo: { title: '"><img src=x onerror=alert(1)>' },
+                    detalle: [
+                      { n: 1, titulo: 'Uno', isrc: '', duracion: '3:20', views: 0, nivel: '', editado: false, candidatos: [] },
+                      { n: 2, titulo: 'Dos', isrc: '', duracion: '3:30', views: 0, nivel: '', editado: false, titulo_editado: true, candidatos: [] },
+                      { n: 3, titulo: 'Tres', isrc: '', duracion: '3:40', views: 0, nivel: '', editado: false, candidatos: [] },
+                    ] },
+                  { id: 'p2', titulo: 'Single', tipo: 'single', anio: '', fecha: '', upc: '', sello: 'Sello', distribuidora: 'X',
+                    tracks: 1, views: 0, orden_estimado: false, con_isrc: 0,
+                    detalle: [{ n: 1, titulo: 'Single', isrc: '', duracion: '3:00', views: 0, candidatos: [] }] }],
+      resumen: { products: 2, tracks: 4, views: 0, with_upc: 0, with_isrc: 0 },
+      evidencia: { isrc: {}, upc: {} },
+      campos: [],
+      filtros: { distribuidoras: [{ name: 'X', count: 2 }], anio_min: 2019, anio_max: 2019 },
+      diagnostico: {},
+    });
+    S.expandidos = new Set(['p1', 'p2']);
+    render();
+  `);
+  return pantalla.innerHTML;
+}
+
+test('el detalle deja corregir el título, la fecha y el sello, y dice qué se corrigió', () => {
+  const html = catalogoCorregido();
+  for (const campo of ['title', 'release_date', 'label']) {
+    assert.ok(html.includes(`data-accion="editar-campo" data-producto="p1" data-campo="${campo}"`), campo);
+  }
+  assert.ok(html.includes('data-accion="restaurar-campo" data-producto="p1" data-campo="title"'), 'el título corregido se puede deshacer');
+  assert.ok(!html.includes('data-accion="restaurar-campo" data-producto="p1" data-campo="label"'), 'el sello no se tocó');
+  assert.ok(html.includes('data-accion="restaurar-campo" data-producto="p1" data-campo="track" data-indice="1"'));
+  assert.ok(html.includes('sin sello'), 'el sello vacío se dice, no queda un hueco');
+  // Lo que había antes viene del relevamiento guardado, que puede ser de otro.
+  assert.ok(!html.includes('<img src=x'), 'el título anterior no puede entrar como HTML');
+  assert.ok(html.includes('&quot;&gt;&lt;img src=x'), 'y se muestra escapado, en la ayuda');
+});
+
+test('las flechas mueven un tema, y no hay hacia dónde subir el primero ni bajar el último', () => {
+  const html = catalogoCorregido();
+  const flechas = [...html.matchAll(/data-accion="mover-tema" data-producto="p1" data-indice="(\d)" data-hacia="(-?1)"\s+(disabled)?/g)]
+    .map((m) => `${m[1]}${m[2]}${m[3] ? ' no' : ''}`);
+  assert.deepEqual(flechas, ['0-1 no', '01', '1-1', '11', '2-1', '21 no']);
+  assert.ok(!html.includes('data-accion="mover-tema" data-producto="p2"'), 'un tema solo no se mueve');
+  assert.ok(html.includes('data-accion="confirmar-orden" data-producto="p1"'), 'el orden estimado se puede confirmar');
+  assert.ok(!html.includes('data-accion="confirmar-orden" data-producto="p2"'));
+});
+
+test('mover un tema le pide al servidor ese tema y hacia dónde', async () => {
+  catalogoCorregido();
+  let pedido = null;
+  ctx.fetch = async (ruta, opciones) => {
+    pedido = { ruta, cuerpo: JSON.parse(opciones.body) };
+    return { ok: true, status: 200, json: async () => ev('S.catalogo') };
+  };
+  const boton = { getAttribute: (a) => ({ 'data-producto': 'p1', 'data-indice': '1', 'data-hacia': '-1' })[a] };
+  ctx.botonDePrueba = boton;
+  await ev(`ACCIONES['mover-tema'](botonDePrueba)`);
+  assert.deepEqual(pedido, { ruta: '/api/editar', cuerpo: { catalogo_id: 'c1', tipo: 'mover', producto: 'p1', indice: 1, hacia: -1 } });
+});
+
+test('un orden confirmado a mano ofrece deshacerlo en vez de confirmarlo', () => {
+  catalogoCorregido();
+  ev(`S.catalogo.productos[0].orden_estimado = false; S.catalogo.productos[0].orden_editado = true; render();`);
+  const html = pantalla.innerHTML;
+  assert.ok(html.includes('data-accion="restaurar-orden" data-producto="p1"'));
+  assert.ok(!html.includes('data-accion="confirmar-orden"'));
+});
+
+test('guardar un título vacío no lo borra ni lo deshace: cierra el campo y nada más', async () => {
+  catalogoCorregido();
+  let pedidos = 0;
+  ctx.fetch = async () => { pedidos += 1; return { ok: true, status: 200, json: async () => ev('S.catalogo') }; };
+  ev(`S.editando = { tipo: 'title', producto: 'p1', indice: -1, valor: 'Disco', error: '' };`);
+  poner('#codigo-edit', { value: '   ' });
+  await ev(`ACCIONES['guardar-codigo']()`);
+  nodos.delete('#codigo-edit');
+  assert.equal(pedidos, 0, 'no se le pide nada al servidor');
+  assert.equal(ev('S.editando'), null);
+});
+
+test('corregir el título de un tema manda el campo con su índice, y el del producto sin índice', async () => {
+  catalogoCorregido();
+  const pedidos = [];
+  ctx.fetch = async (_ruta, opciones) => {
+    pedidos.push(JSON.parse(opciones.body));
+    return { ok: true, status: 200, json: async () => ev('S.catalogo') };
+  };
+  ev(`S.editando = { tipo: 'track', producto: 'p1', indice: 2, valor: 'Tres', error: '' };`);
+  poner('#codigo-edit', { value: ' Tres (En Vivo) ' });
+  await ev(`ACCIONES['guardar-codigo']()`);
+  ev(`S.editando = { tipo: 'label', producto: 'p1', indice: -1, valor: '', error: '' };`);
+  nodos.get('#codigo-edit').value = 'Discos del Sur';
+  await ev(`ACCIONES['guardar-codigo']()`);
+  nodos.delete('#codigo-edit');
+  assert.deepEqual(pedidos.map(({ catalogo_id, ...resto }) => resto), [
+    { tipo: 'campo', producto: 'p1', campo: 'track', valor: 'Tres (En Vivo)', indice: 2 },
+    { tipo: 'campo', producto: 'p1', campo: 'label', valor: 'Discos del Sur' },
+  ]);
+});
+
+test('los cambios sin guardar se dicen, y guardar el relevamiento dice dónde quedó', async () => {
+  let html = catalogoCorregido();
+  assert.ok(html.includes('data-accion="guardar-relevamiento"'));
+  assert.ok(html.includes('Hay cambios a mano sin guardar.'));
+  backend({ '/api/relevamiento/guardar': { ruta: 'C:\\Descargas\\x.json', archivo: 'Artista_<b>.json', sin_guardar: false } });
+  await ev(`ACCIONES['guardar-relevamiento']()`);
+  html = pantalla.innerHTML;
+  assert.ok(!html.includes('Hay cambios a mano sin guardar.'), 'ya está guardado');
+  assert.ok(html.includes('Guardado en Descargas: Artista_&lt;b&gt;.json.'), 'el nombre del archivo, escapado');
+  assert.ok(html.includes('data-accion="mostrar-relevamiento"'));
+  // Otro cambio: el archivo guardado ya no es lo que se ve.
+  ev(`refrescarCatalogo({ ...S.catalogo, sin_guardar: true }); render();`);
+  html = pantalla.innerHTML;
+  assert.ok(!html.includes('Guardado en Descargas') && html.includes('Hay cambios a mano sin guardar.'));
+});
+
+test('si no se pudo guardar el relevamiento, se dice y sigue marcado sin guardar', async () => {
+  catalogoCorregido();
+  ctx.fetch = async () => ({ ok: false, status: 400, json: async () => ({ error: 'No se pudo guardar el relevamiento' }) });
+  await ev(`ACCIONES['guardar-relevamiento']()`);
+  const html = pantalla.innerHTML;
+  assert.ok(html.includes('No se pudo guardar el relevamiento') && html.includes('Hay cambios a mano sin guardar.'));
+  assert.equal(ev('S.guardandoRelevamiento'), false, 'el botón vuelve a estar disponible');
+  ev(`S.errorHerramienta = '';`);
+});
+
+test('los textos de corregir y guardar están en los dos idiomas', () => {
+  for (const idioma of ['es', 'en']) {
+    ev(`ponerIdioma('${idioma}')`);
+    for (const tipo of ev('Object.keys(EDITABLES)')) {
+      assert.ok(!ev(`EDITABLES['${tipo}'].rotulo()`).startsWith('edicion.'), `${idioma}: ${tipo}`);
+    }
+    const html = catalogoCorregido();
+    assert.ok(!/>(orden|herr|tabla|edicion)\.[a-z_]+</.test(html), `${idioma}: quedó una clave sin traducir`);
+  }
+  ev(`ponerIdioma('es')`);
+});

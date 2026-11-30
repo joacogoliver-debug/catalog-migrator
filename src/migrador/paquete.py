@@ -323,6 +323,11 @@ def orden_de(p, t):
     """De dónde sale el número de track, para la columna «Track Order»."""
     # Sólo si el número salió del mismo release en Tidal. Que el tema esté en
     # Tidal no alcanza: puede estar en el single y en el álbum, con otro número.
+    # Lo que dijo el usuario va primero: si movió los temas, el número ya no
+    # es el de Deezer ni el de Tidal, aunque el tema siga diciendo de dónde
+    # había salido el suyo.
+    if p.get("orden_como") == "manual" and len(p["tracks"]) > 1:
+        return "confirmed (manual)"
     if t.get("orden_fuente") == "tidal":
         return "confirmed (Tidal)"
     if t.get("orden_fuente") == "deezer":
