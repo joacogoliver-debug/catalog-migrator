@@ -412,3 +412,15 @@ def test_un_artista_hostil_no_saca_el_archivo_de_descargas(catalogo, descargas, 
     assert os.path.dirname(os.path.abspath(r["ruta"])) == str(descargas)
     assert [a.name for a in descargas.iterdir()] == [r["archivo"]]
     assert len(r["archivo"]) < 140
+
+
+def test_un_pedido_que_no_cambia_nada_no_cuenta_como_cambio_sin_guardar(catalogo):
+    """Escribir el título que ya estaba, o subir el primer tema, no es trabajo
+    que se pueda perder: el aviso de «sin guardar» no tiene por qué prenderse."""
+    backend.api_editar({"tipo": "campo", "producto": "p001", "campo": "title", "valor": "Disco"})
+    backend.api_editar({"tipo": "mover", "producto": "p001", "indice": 0, "hacia": -1})
+    backend.api_editar({"tipo": "datos", "ids": [], "datos": {"genre": "Rock"}})
+    backend.api_editar({"tipo": "isrc", "producto": "p001", "indice": 1, "valor": ""})
+    assert backend._catalogo_actual()["sin_guardar"] is False
+    backend.api_editar({"tipo": "campo", "producto": "p001", "campo": "title", "valor": "Disco Uno"})
+    assert backend._catalogo_actual()["sin_guardar"] is True

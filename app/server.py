@@ -997,6 +997,10 @@ def api_editar(body) -> dict[str, Any]:
     tipo = body.get("tipo")
     with ESTADO.lock:
         productos = ESTADO.productos
+        # Para saber si el pedido cambió algo de verdad: escribir el título que
+        # ya estaba, o mover hacia arriba el primer tema, no es un cambio sin
+        # guardar. Volcar el catálogo son unos milisegundos, y es exacto.
+        antes = INS.volcar(productos, ESTADO.artista)
         if tipo == "isrc":
             ED.poner_isrc(productos, body.get("producto"), body.get("indice"), body.get("valor"))
         elif tipo == "upc":
@@ -1037,7 +1041,8 @@ def api_editar(body) -> dict[str, Any]:
                         ED.poner_datos([p], [p["product_id"]], {"c_line": ED.sugerir_linea_c(p)})
         else:
             raise ValueError(T("srv.json_invalido"))
-        ESTADO.cambio()
+        if INS.volcar(productos, ESTADO.artista) != antes:
+            ESTADO.cambio()
     return _catalogo_actual()
 
 
