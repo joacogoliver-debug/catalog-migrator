@@ -292,8 +292,8 @@ the whole catalog, and go into the ingestion sheet instead of staying as
 **Save the survey, and reopen it without using quota.** The catalog lives in
 memory: what you enter by hand is lost if you close the app before saving it.
 “Save the survey” leaves a file in your Downloads folder with the whole catalog
-as it is, everything you entered included, and the app tells you while there
-are unsaved changes. Saving again replaces that same file; it never overwrites
+as it is, everything you entered included. The app tells you while there are
+unsaved changes, and asks before closing if there are any. Saving again replaces that same file; it never overwrites
 one it did not write itself in that session. Every package also carries the
 survey of what you selected (`_Survey (to reopen in the app).json`). “Open a
 saved survey”, in step 1, brings either one back to the screen without asking

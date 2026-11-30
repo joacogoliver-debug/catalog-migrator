@@ -51,8 +51,8 @@ What changed in every published version. The numbers follow
   `confirmed (manual)`.
 - **Save the survey.** What was entered by hand lived only in memory until a
   package was built: closing the app before that lost it. “Save the survey”
-  leaves the whole catalog as it is in Downloads, and the app tells you while
-  there are unsaved changes. Saving again replaces that file and never
+  leaves the whole catalog as it is in Downloads. The app tells you while there
+  are unsaved changes, and asks before closing if there are any. Saving again replaces that file and never
   overwrites one it did not write itself.
 - **Reopen a survey without using quota.** Every package carries the survey as
   it stood, with what you entered. “Open a saved survey”, in step 1, brings it

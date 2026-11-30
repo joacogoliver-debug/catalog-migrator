@@ -743,6 +743,17 @@ TEXTOS = {
         "es": "Si cerrás ahora, se pierde lo que está haciendo. ¿Cerrar igual?",
         "en": "If you close now, what it is doing is lost. Close anyway?",
     },
+    "lau.cerrar_sin_guardar_titulo": {"es": "Hay cambios sin guardar", "en": "There are unsaved changes"},
+    "lau.cerrar_sin_guardar": {
+        "es": (
+            "Cambiaste cosas a mano y no guardaste el relevamiento. Si cerrás ahora, se pierden. "
+            "¿Cerrar igual?"
+        ),
+        "en": (
+            "You changed things by hand and did not save the survey. If you close now, they are lost. "
+            "Close anyway?"
+        ),
+    },
     "lau.no_arranco": {
         "es": "No se pudo iniciar la app: {error}",
         "en": "Could not start the app: {error}",

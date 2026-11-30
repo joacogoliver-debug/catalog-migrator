@@ -7,6 +7,8 @@ preguntar. Acá se prueba la decisión con un reloj de mentira, sin esperar
 minutos de verdad.
 """
 
+import pytest
+
 import launcher as L
 import server as backend
 
@@ -144,5 +146,48 @@ def test_con_un_trabajo_pregunta_y_respeta_la_respuesta(monkeypatch):
 
 def test_si_no_se_puede_preguntar_se_cierra_como_antes(monkeypatch):
     monkeypatch.setattr(backend.JOBS, "activos", lambda: ["un trabajo"])
+    assert L.al_cerrar(_Ventana(falla=True))() is True
+    assert L.al_cerrar(object())() is True
+
+
+# ============================================================
+# Y antes de perder lo que se cargó a mano
+# ============================================================
+
+
+@pytest.fixture
+def con_cambios(monkeypatch):
+    """Un catálogo en memoria con un cambio a mano sin guardar."""
+    e = backend.ESTADO
+    antes = (e.productos, e.cambios, e.cambios_guardados)
+    monkeypatch.setattr(backend.JOBS, "activos", lambda: [])
+    e.productos, e.cambios, e.cambios_guardados = [{"product_id": "p001"}], 1, 0
+    yield e
+    e.productos, e.cambios, e.cambios_guardados = antes
+
+
+def test_con_cambios_sin_guardar_pregunta_y_respeta_la_respuesta(con_cambios):
+    no = _Ventana(respuesta=False)
+    assert L.al_cerrar(no)() is False
+    assert len(no.preguntas) == 1 and "guardar" in no.preguntas[0][0].lower()
+    assert L.al_cerrar(_Ventana(respuesta=True))() is True
+
+
+def test_con_todo_guardado_o_sin_catalogo_se_cierra_sin_preguntar(con_cambios):
+    con_cambios.cambios_guardados = 1
+    v = _Ventana()
+    assert L.al_cerrar(v)() is True and v.preguntas == []
+    con_cambios.cambios_guardados, con_cambios.productos = 0, []
+    assert L.al_cerrar(v)() is True and v.preguntas == [], "sin catálogo no hay nada que perder"
+
+
+def test_con_un_trabajo_y_cambios_pregunta_una_sola_vez_y_por_el_trabajo(con_cambios, monkeypatch):
+    monkeypatch.setattr(backend.JOBS, "activos", lambda: ["un trabajo"])
+    v = _Ventana(respuesta=False)
+    assert L.al_cerrar(v)() is False
+    assert len(v.preguntas) == 1 and "trabajo" in v.preguntas[0][0].lower()
+
+
+def test_si_no_se_puede_preguntar_por_los_cambios_se_cierra_como_antes(con_cambios):
     assert L.al_cerrar(_Ventana(falla=True))() is True
     assert L.al_cerrar(object())() is True

@@ -291,8 +291,8 @@ como `<<COMPLETAR>>`.
 **Guardar el relevamiento, y reabrirlo sin gastar cupo.** El catálogo vive en
 memoria: lo que cargás a mano se pierde si cerrás la app antes de guardarlo.
 «Guardar el relevamiento» deja en tu carpeta Descargas un archivo con el
-catálogo entero como está, con todo lo cargado, y la app avisa mientras haya
-cambios sin guardar. Guardar otra vez reemplaza ese mismo archivo; nunca pisa
+catálogo entero como está, con todo lo cargado. La app avisa mientras haya
+cambios sin guardar, y pregunta antes de cerrarse si los hay. Guardar otra vez reemplaza ese mismo archivo; nunca pisa
 uno que no haya escrito ella en esa sesión. Cada paquete trae además el
 relevamiento de lo que elegiste (`_Relevamiento (para reabrir en la app).json`).
 «Abrir un relevamiento guardado», en el paso 1, devuelve cualquiera de los dos

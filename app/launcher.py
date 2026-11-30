@@ -123,19 +123,27 @@ def esperar_ventanas(hilo, reloj=time.monotonic, dormir=time.sleep):
 def al_cerrar(ventana):
     """El manejador de `closing` de la ventana nativa.
 
-    Cerrar a mitad de un trabajo lo pierde entero, sin preguntar. Con un trabajo
-    corriendo se pide confirmación; sin trabajo, se cierra como siempre.
-    Devolver False es lo que le dice a pywebview que no cierre.
+    Cerrar a mitad de un trabajo lo pierde entero, sin preguntar. Y cerrar con
+    cambios hechos a mano sin guardar pierde esos cambios: el catálogo vive en
+    memoria. En los dos casos se pide confirmación; si no, se cierra como
+    siempre. Devolver False es lo que le dice a pywebview que no cierre.
+
+    En el navegador esto lo hace `beforeunload`, en la página. La ventana
+    nativa no pasa por ahí, y es la que usa casi todo el mundo.
     """
 
     def cerrando():
-        if not backend.JOBS.activos():
+        if backend.JOBS.activos():
+            titulo_, mensaje = T("lau.cerrar_titulo"), T("lau.cerrar_con_trabajo")
+        elif backend.ESTADO.hay_sin_guardar():
+            titulo_, mensaje = T("lau.cerrar_sin_guardar_titulo"), T("lau.cerrar_sin_guardar")
+        else:
             return True
         preguntar = getattr(ventana, "create_confirmation_dialog", None)
         if preguntar is None:
             return True
         try:
-            return bool(preguntar(T("lau.cerrar_titulo"), T("lau.cerrar_con_trabajo")))
+            return bool(preguntar(titulo_, mensaje))
         except Exception:  # noqa: BLE001 (si el diálogo no se puede mostrar, se cierra como antes)
             return True
 

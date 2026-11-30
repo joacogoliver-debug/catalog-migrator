@@ -49,8 +49,8 @@ Lo que cambió en cada versión publicada. Los números siguen
   `confirmed (manual)`.
 - **Guardar el relevamiento.** Lo cargado a mano vivía sólo en memoria hasta
   armar un paquete: cerrar la app antes era perderlo. «Guardar el
-  relevamiento» deja en Descargas el catálogo entero como está, y la app avisa
-  mientras haya cambios sin guardar. Guardar de nuevo reemplaza ese archivo y
+  relevamiento» deja en Descargas el catálogo entero como está. La app avisa
+  mientras haya cambios sin guardar, y pregunta antes de cerrarse si los hay. Guardar de nuevo reemplaza ese archivo y
   nunca pisa uno que no haya escrito ella.
 - **Reabrir un relevamiento sin gastar cupo.** Cada paquete trae el
   relevamiento tal como quedó, con lo que cargaste. «Abrir un relevamiento

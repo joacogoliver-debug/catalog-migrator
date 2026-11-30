@@ -507,6 +507,11 @@ class Estado:
         with self.lock:
             self.cambios += 1
 
+    def hay_sin_guardar(self) -> bool:
+        """Si hay cambios hechos a mano que no están en ningún archivo."""
+        with self.lock:
+            return bool(self.productos) and self.cambios > self.cambios_guardados
+
     def zips_anteriores(self):
         """Borra los ZIP de paquetes anteriores. Se llama al armar uno nuevo: la
         interfaz sólo ofrece bajar el último, y con audio cada uno pesa GB."""
@@ -654,7 +659,7 @@ def catalogo_json(productos, artista, diag=None):
         # Los campos que el usuario puede cargar, en el orden de la hoja.
         "campos": list(ED.CAMPOS_A_COMPLETAR),
         # Hay cambios hechos a mano que todavía no están en ningún archivo.
-        "sin_guardar": ESTADO.cambios > ESTADO.cambios_guardados,
+        "sin_guardar": ESTADO.hay_sin_guardar(),
         "filtros": {
             "distribuidoras": P.distributor_options(productos),
             "anio_min": desde,
