@@ -305,6 +305,10 @@ distribuidora nueva con su mismo UPC y sus mismos ISRC, si todavía está en las
 dos (falta la baja en la anterior), si sigue sin migrar, si no aparece, o si
 cambió de código, que es lo que una migración tiene que evitar. Los códigos de
 hoy salen de Deezer, que puede tardar unos días en mostrar una entrega nueva.
+«Guardar el informe» deja esa comparación en Descargas, en una planilla de tres
+hojas: cada release con su estado y qué hacer, los códigos que cambiaron (uno
+por fila, con el de antes y el de hoy, para mandarle a la distribuidora nueva)
+y lo que sigue en las dos (para pedirle la baja a la anterior).
 
 ## La validación pre-entrega
 
@@ -784,6 +788,7 @@ pytest -q --cov
 | `tests/test_correcciones.py` | El título, la fecha, el sello y el orden corregidos a mano: que se puedan deshacer, también después de guardar y reabrir, y que el paquete lo diga |
 | `tests/test_importar.py` | La planilla de la distribuidora: qué confirma, qué completa, y que un conflicto no se aplique solo |
 | `tests/test_instantanea.py` | El relevamiento guardado: que vuelva igual, que un archivo ajeno no haga daño, y la comparación |
+| `tests/test_informe_verificacion.py` | El informe de la verificación: que cada hoja le sirva a quien la recibe, y que nada llegue como fórmula |
 | `tests/test_rutas_edicion.py` | Las rutas por las que se cambia y se guarda el catálogo, con las mismas defensas que el resto |
 | `tests/test_completitud.py` | Qué falta respecto de la discografía de Deezer: de quién es, qué cuenta como la misma grabación y hasta dónde llega el aviso |
 | `tests/test_ci.py` | Las reglas de supply chain del CI: acciones por SHA, permisos, timeouts, auditoría |

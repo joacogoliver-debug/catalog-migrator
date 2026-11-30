@@ -306,7 +306,11 @@ new distributor with the same UPC and the same ISRCs, whether it is still at
 both (the takedown at the old one is pending), whether it has not been migrated,
 whether it is missing, or whether a code changed, which is what a migration has
 to avoid. Today's codes come from Deezer, which can take a few days to show a
-new delivery.
+new delivery. “Save the report” leaves that comparison in Downloads, in a
+three-sheet spreadsheet: each release with its status and what to do, the codes
+that changed (one per row, with the one before and today's, to send to the new
+distributor) and what is still at both (to request the takedown at the previous
+one).
 
 ## The pre-delivery validation
 
@@ -787,6 +791,7 @@ pytest -q --cov
 | `tests/test_correcciones.py` | The title, date, label and order corrected by hand: undoable, also after saving and reopening, and stated in the package |
 | `tests/test_importar.py` | The distributor's spreadsheet: what it confirms, what it fills in, and that a conflict is never applied on its own |
 | `tests/test_instantanea.py` | The saved survey: that it comes back the same, that a foreign file does no harm, and the comparison |
+| `tests/test_informe_verificacion.py` | The migration check report: that each sheet serves whoever receives it, and that nothing arrives as a formula |
 | `tests/test_rutas_edicion.py` | The routes that change and save the catalog, behind the same defences as the rest |
 | `tests/test_completitud.py` | What is missing against the Deezer discography: whose it is, what counts as the same recording and how far the notice reaches |
 | `tests/test_ci.py` | The CI's supply chain rules: actions pinned by SHA, permissions, timeouts, auditing |

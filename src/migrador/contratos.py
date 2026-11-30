@@ -386,6 +386,8 @@ class ReleaseComparado(TypedDict):
     upc_ahora: str
     isrc_cambiados: list[dict[str, str]]  # tema, antes, ahora
     isrc_perdidos: list[str]  # temas que tenían ISRC y hoy no
+    # Lo mismo con el código que tenían, para el informe: tema, antes.
+    isrc_que_no_estan: list[dict[str, str]]
     temas_que_faltan: list[str]
 
 

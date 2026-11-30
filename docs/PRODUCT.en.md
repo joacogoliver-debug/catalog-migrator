@@ -49,7 +49,8 @@ before it.
    flagged. It can be filtered by year, by distributor, or searched.
    It is also where what only the person using the app knows comes in: the
    codes their distributor sent (imported from its spreadsheet), a code fixed
-   by hand, and the fields no public source has.
+   by hand, and the fields no public source has. And where what the
+   validation flags gets fixed: a title, a date, a label, the order.
 3. **Choose what to download.** Spreadsheet, artwork, audio.
 4. **Download** a ZIP with one folder per product, plus the validation report.
 
@@ -82,6 +83,11 @@ These are not edge cases: they are half the product.
 - **After migrating.** The journey does not end at the ZIP. With the catalog at
   the new distributor, it is compared against the survey kept in the package,
   and the app says what kept its codes and what did not.
+  What it says is for others: it is saved as a spreadsheet, with one sheet for
+  the new distributor and another for the previous one.
+- **There is unsaved work.** The catalog lives in memory, and what was entered
+  by hand is lost on closing. The app does not save on its own: it tells you
+  while there are unsaved changes, and a button leaves the survey in Downloads.
 - **Empty because of a filter.** Too much was filtered out and nothing is left.
 - **First time.** Terms of use, and the API key if this copy does not carry one.
 

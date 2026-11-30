@@ -57,6 +57,10 @@ What changed in every published version. The numbers follow
 - **Reopen a survey without using quota.** Every package carries the survey as
   it stood, with what you entered. “Open a saved survey”, in step 1, brings it
   back without asking YouTube or Deezer for anything.
+- **The migration check report.** The comparison after migrating is saved as a
+  spreadsheet, with a sheet for each recipient: the codes that changed, for the
+  new distributor, and what is still at both, to request the takedown at the
+  previous one.
 - **Verify the migration.** “Compare with a saved survey” says, release by
   release, whether it is at the new distributor with the same UPC and ISRCs,
   still at both, not migrated, missing, or with a changed code.

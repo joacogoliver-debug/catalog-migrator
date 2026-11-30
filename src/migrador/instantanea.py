@@ -529,6 +529,7 @@ def _comparar_release(antes: Producto, ahora: list[Producto]) -> ReleaseComparad
         "upc_ahora": "",
         "isrc_cambiados": [],
         "isrc_perdidos": [],
+        "isrc_que_no_estan": [],
         "temas_que_faltan": [],
     }
     # Lo que se ve en YouTube: un release que hoy sale sólo de Deezer no dice
@@ -553,6 +554,7 @@ def _comparar_release(antes: Producto, ahora: list[Producto]) -> ReleaseComparad
             )
         elif t.get("isrc") and not par.get("isrc"):
             res["isrc_perdidos"].append(t.get("track") or "")
+            res["isrc_que_no_estan"].append({"tema": t.get("track") or "", "antes": t["isrc"]})
     upc_cambio = bool(
         res["upc_antes"] and res["upc_ahora"] and gtin13(res["upc_antes"]) != gtin13(res["upc_ahora"])
     )

@@ -616,6 +616,14 @@ TEXTOS = {
         "es": "El archivo es demasiado grande (el tope es 5 MB).",
         "en": "The file is too large (the limit is 5 MB).",
     },
+    "srv.comparacion_vencida": {
+        "es": "Esa comparación ya no está: el catálogo cambió. Compará de nuevo con el archivo.",
+        "en": "That comparison is gone: the catalog changed. Compare again with the file.",
+    },
+    "srv.no_se_pudo_guardar_informe": {
+        "es": "No se pudo guardar el informe en la carpeta Descargas: {detalle}",
+        "en": "The report could not be saved to the Downloads folder: {detalle}",
+    },
     "srv.importacion_vencida": {
         "es": "Esa importación ya no vale: el catálogo cambió o ya se aplicó. Elegí el archivo de nuevo.",
         "en": (
@@ -1514,6 +1522,89 @@ TEXTOS = {
         ),
     },
     # ---- instantanea: el relevamiento guardado ------------------------------
+    # ---- el informe de la verificación, después de migrar -------------------
+    "paq.f_verificacion": {
+        "es": "_Verificacion de la migracion.xlsx",
+        "en": "_Migration check.xlsx",
+    },
+    "ver.titulo": {"es": "{artista}: verificación de la migración", "en": "{artista}: migration check"},
+    "ver.contra": {
+        "es": "Comparado contra el relevamiento guardado el {fecha}.",
+        "en": "Compared against the survey saved on {fecha}.",
+    },
+    "ver.notas": {
+        "es": (
+            "Los códigos de hoy salen de Deezer, que puede tardar unos días en mostrar una entrega nueva.\n"
+            "La hoja «Códigos» es para la distribuidora nueva; la hoja «Bajas», para la anterior."
+        ),
+        "en": (
+            "Today's codes come from Deezer, which can take a few days to show a new delivery.\n"
+            "The “Codes” sheet is for the new distributor; the “Takedowns” sheet, for the previous one."
+        ),
+    },
+    "ver.hoja_resumen": {"es": "Verificación", "en": "Check"},
+    "ver.hoja_codigos": {"es": "Códigos", "en": "Codes"},
+    "ver.hoja_bajas": {"es": "Bajas", "en": "Takedowns"},
+    "ver.codigos_bajada": {
+        "es": (
+            "Códigos que no son los mismos que antes de migrar. Para conservar el historial de cada "
+            "grabación, la entrega tiene que llevar el código de la columna «Antes»."
+        ),
+        "en": (
+            "Codes that are not the same as before migrating. To keep each recording's history, the "
+            "delivery has to carry the code in the “Before” column."
+        ),
+    },
+    "ver.bajas_bajada": {
+        "es": "Releases que hoy están en las dos distribuidoras: falta darlos de baja en la anterior.",
+        "en": (
+            "Releases that are at both distributors today: they still have to be taken down at the "
+            "previous one."
+        ),
+    },
+    "ver.no_figura": {"es": "hoy no figura", "en": "not listed today"},
+    "ver.c_estado": {"es": "Estado", "en": "Status"},
+    "ver.c_release": {"es": "Release", "en": "Release"},
+    "ver.c_anio": {"es": "Año", "en": "Year"},
+    "ver.c_distribuidora_antes": {"es": "Distribuidora anterior", "en": "Previous distributor"},
+    "ver.c_distribuidoras_hoy": {"es": "Distribuidoras hoy", "en": "Distributors today"},
+    "ver.c_upc_antes": {"es": "UPC antes", "en": "UPC before"},
+    "ver.c_upc_hoy": {"es": "UPC hoy", "en": "UPC today"},
+    "ver.c_que_hacer": {"es": "Qué hacer", "en": "What to do"},
+    "ver.c_tema": {"es": "Tema", "en": "Track"},
+    "ver.c_codigo": {"es": "Código", "en": "Code"},
+    "ver.c_antes": {"es": "Antes", "en": "Before"},
+    "ver.c_hoy": {"es": "Hoy", "en": "Today"},
+    "ver.e_codigos_cambiados": {"es": "cambió de código", "en": "code changed"},
+    "ver.e_falta": {"es": "no aparece", "en": "missing"},
+    "ver.e_sin_youtube": {"es": "no se ve en YouTube", "en": "not on YouTube"},
+    "ver.e_en_las_dos": {"es": "en las dos", "en": "at both"},
+    "ver.e_igual": {"es": "sin migrar", "en": "not migrated"},
+    "ver.e_migrado": {"es": "migrado", "en": "migrated"},
+    "ver.q_codigos_cambiados": {
+        "es": "Pedirle a la distribuidora nueva que entregue con los códigos originales (hoja «Códigos»).",
+        "en": "Ask the new distributor to deliver with the original codes (“Codes” sheet).",
+    },
+    "ver.q_falta": {
+        "es": "Revisar: no aparece en el canal ni en Deezer. Puede no haberse entregado todavía.",
+        "en": "Check: it is neither on the channel nor on Deezer. It may not have been delivered yet.",
+    },
+    "ver.q_sin_youtube": {
+        "es": "Revisar: figura en Deezer y hoy no se ve en YouTube.",
+        "en": "Check: it is on Deezer and does not show on YouTube today.",
+    },
+    "ver.q_en_las_dos": {
+        "es": "Pedir la baja en la distribuidora anterior (hoja «Bajas»).",
+        "en": "Request the takedown at the previous distributor (“Takedowns” sheet).",
+    },
+    "ver.q_igual": {
+        "es": "Todavía está sólo en la distribuidora anterior: falta migrarlo.",
+        "en": "It is still only at the previous distributor: it has yet to be migrated.",
+    },
+    "ver.q_migrado": {
+        "es": "Nada: está en la distribuidora nueva con los mismos códigos.",
+        "en": "Nothing: it is at the new distributor with the same codes.",
+    },
     "paq.f_instantanea": {
         "es": "_Relevamiento (para reabrir en la app).json",
         "en": "_Survey (to reopen in the app).json",

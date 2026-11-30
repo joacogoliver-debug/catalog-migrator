@@ -16,6 +16,7 @@ pasa con ese trabajo hecho a mano**. Rama `automejora/ciclo-4`, sobre
 | D04 | **Guardar el relevamiento** (`server.guardar_relevamiento`) | Lo cargado a mano vivía sólo en memoria hasta armar un paquete, y el paquete trae sólo lo elegido. Ahora un botón deja el catálogo entero en Descargas, del lado del servidor (la descarga por la ventana nativa ya había dado trabajo con el ZIP). Guardar de nuevo reemplaza su archivo; nunca pisa uno que la sesión no escribió. La interfaz dice cuándo hay cambios sin guardar. Probado en la app real con el catálogo grabado: el archivo se reabrió con título, sello, tema y orden corregidos. |
 | D05 | **El detalle ya no parpadea con cada corrección** | La animación de despliegue corría en cada render; ahora sólo al abrir. |
 | D06 | **La comparación reconoce un título corregido** (`instantanea._nombres`) | Compara contra el título de ahora y el que traía el relevamiento. |
+| D07 | **El informe de la verificación** (`paquete.informe_verificacion_bytes`) | La comparación después de migrar vivía sólo en la pantalla, y lo que dice es para otros. Una planilla de tres hojas: todo el catálogo con su estado y qué hacer, los códigos que cambiaron (para la distribuidora nueva) y lo que sigue en las dos (para pedir la baja en la anterior). Cada informe es un archivo nuevo: es la foto de un día. |
 
 Al cerrar: 1.246 tests de Python (cobertura 87,6 %) y 62 de la interfaz, ruff y
 pyright en cero.
@@ -50,13 +51,6 @@ cincuenta códigos y un cambio; un número ahí no dice nada cierto.
 
 ## Lo que queda
 
-- **El informe de la verificación, en un archivo.** La comparación después de
-  migrar vive sólo en la pantalla. Falta poder guardarla como planilla: qué
-  cambió de código (para la distribuidora nueva) y qué sigue en las dos (para
-  pedir la baja en la anterior). `server._dejar` ya resuelve el guardado.
-- **Las capturas de `docs/capturas`** no se regeneraron en este ciclo: no
-  muestran el botón de guardar ni la ficha del producto.
-- **`docs/PRODUCT.md`** no nombra todavía el estado «hay cambios sin guardar».
 - **Plantillas de hoja de ingesta por distribuidora**: va en otra sesión, que
   parte de `main` y va a tener que sumar las columnas de evidencia.
 - Lo que no se pudo verificar acá sigue igual: el selector de archivos con un

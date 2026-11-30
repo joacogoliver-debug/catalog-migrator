@@ -56,6 +56,10 @@ Lo que cambió en cada versión publicada. Los números siguen
   relevamiento tal como quedó, con lo que cargaste. «Abrir un relevamiento
   guardado», en el paso 1, lo devuelve a la pantalla sin pedirle nada a YouTube
   ni a Deezer.
+- **El informe de la verificación.** La comparación después de migrar se
+  guarda como planilla, con una hoja para cada destinatario: los códigos que
+  cambiaron, para la distribuidora nueva, y lo que sigue en las dos, para
+  pedirle la baja a la anterior.
 - **Verificar la migración.** «Comparar con un relevamiento guardado» dice,
   release por release, si ya está en la distribuidora nueva con su mismo UPC y
   sus mismos ISRC, si sigue en las dos, si no se migró, si no aparece, o si

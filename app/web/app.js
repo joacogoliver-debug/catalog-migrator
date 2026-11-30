@@ -67,6 +67,8 @@ const S = {
   recienAbierto: '',        // el producto que se acaba de desplegar: se anima una vez
   guardandoRelevamiento: false,
   relevamientoGuardado: null,   // { ruta, archivo } del relevamiento que se acaba de guardar
+  guardandoComparacion: false,
+  comparacionGuardada: null,    // { ruta, archivo } del informe de la comparación
   tidal: null,
   ocupado: false,
   // Pantallas que se superponen al flujo normal.
@@ -1614,7 +1616,11 @@ function panelComparacion() {
     </div>` : `<p class="mt-3">${esc(T('comp.nada'))}</p>`}
     ${c.nuevos_total ? `<p class="small muted mt-3">${esc(T(c.nuevos_total === 1 ? 'comp.nuevos_uno' : 'comp.nuevos', { n: num(c.nuevos_total), titulos: c.nuevos.slice(0, 6).map((n) => n.titulo).join(' · ') }))}</p>` : ''}
     <p class="small muted mt-3">${esc(T('comp.limite'))}</p>
-    <div class="row mt-3"><button type="button" class="btn btn-ghost" data-accion="cerrar-comparacion">${esc(T('datos.cerrar'))}</button></div>
+    ${S.comparacionGuardada ? alerta('ok', 'ok', `${esc(T('herr.guardado', { archivo: S.comparacionGuardada.archivo }))} <button type="button" class="link-inline" data-accion="mostrar-comparacion">${esc(T('herr.mostrar'))}</button>`, 'status') : ''}
+    <div class="row mt-3">
+      ${c.releases.length ? `<button type="button" class="btn btn-secondary" data-accion="guardar-comparacion" title="${esc(T('comp.guardar_ayuda'))}" ${S.guardandoComparacion ? 'disabled' : ''}>${esc(T(S.guardandoComparacion ? 'herr.guardando' : 'comp.guardar'))}</button>` : ''}
+      <button type="button" class="btn btn-ghost" data-accion="cerrar-comparacion">${esc(T('datos.cerrar'))}</button>
+    </div>
   </div>`;
 }
 
@@ -1650,6 +1656,7 @@ async function archivoElegido(archivo) {
       S.importElecciones = {};
     } else if (para === 'comparar') {
       S.comparacion = await api('/api/comparar', cuerpo, 120000);
+      S.comparacionGuardada = null;
     } else if (para === 'abrir') {
       delete cuerpo.catalogo_id;
       adoptarCatalogo(await api('/api/abrir', cuerpo, 120000));
@@ -2301,7 +2308,31 @@ const ACCIONES = {
   },
 
   'descartar-importacion'() { S.importacion = null; S.errorHerramienta = ''; render(); },
-  'cerrar-comparacion'() { S.comparacion = null; render(); },
+  'cerrar-comparacion'() { S.comparacion = null; S.comparacionGuardada = null; render(); },
+
+  /** La comparación, en una planilla para mandar: va a Descargas, del lado
+   *  del servidor, igual que el relevamiento. */
+  async 'guardar-comparacion'() {
+    if (!S.comparacion || S.guardandoComparacion) return;
+    S.guardandoComparacion = true; S.errorHerramienta = ''; render();
+    try {
+      S.comparacionGuardada = await api('/api/comparar/guardar', { catalogo_id: S.catalogo.catalogo_id }, 60000);
+    } catch (e) {
+      S.errorHerramienta = e.message;
+    }
+    S.guardandoComparacion = false;
+    render();
+  },
+
+  async 'mostrar-comparacion'() {
+    if (!S.comparacionGuardada) return;
+    try {
+      await api('/api/mostrar', { ruta: S.comparacionGuardada.ruta });
+    } catch (e) {
+      S.errorHerramienta = e.message;
+      render();
+    }
+  },
 
   'ver-terminos'() { S.vista = 'terminos'; S.entrando = true; render(); arriba(); },
   'ver-clave'() { S.vista = 'clave'; S.entrando = true; render(); arriba(); },
@@ -2832,7 +2863,7 @@ function adoptarCatalogo(cat) {
   S.resultado = null;
   S.guardado = null;
   S.editando = null; S.importacion = null; S.comparacion = null;
-  S.relevamientoGuardado = null;
+  S.relevamientoGuardado = null; S.comparacionGuardada = null;
   S.datosAbierto = false; S.datos = {}; S.datosLineaC = false;
   S.hecho = ''; S.errorHerramienta = '';
   S.filtro = {

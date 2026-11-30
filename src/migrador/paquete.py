@@ -567,6 +567,170 @@ def hoja_pedido_bytes(productos, artista):
     return buf.getvalue()
 
 
+# ============================================================
+# El informe de la verificación, después de migrar
+# ============================================================
+
+# De lo más grave a lo que está bien: es el orden en que hay que leerlo.
+ESTADOS_VERIFICACION = ("codigos_cambiados", "falta", "sin_youtube", "en_las_dos", "igual", "migrado")
+
+
+def _estado_verificacion(estado) -> tuple[str, str]:
+    """El nombre de un estado y qué hacer con él, en el idioma elegido."""
+    textos = {
+        "codigos_cambiados": (T("ver.e_codigos_cambiados"), T("ver.q_codigos_cambiados")),
+        "falta": (T("ver.e_falta"), T("ver.q_falta")),
+        "sin_youtube": (T("ver.e_sin_youtube"), T("ver.q_sin_youtube")),
+        "en_las_dos": (T("ver.e_en_las_dos"), T("ver.q_en_las_dos")),
+        "igual": (T("ver.e_igual"), T("ver.q_igual")),
+        "migrado": (T("ver.e_migrado"), T("ver.q_migrado")),
+    }
+    return textos.get(estado, (str(estado), ""))
+
+
+def _tabla(ws, fila, columnas, filas):
+    """Una tabla con encabezado azul y todo como texto. Devuelve la última fila."""
+    for i, (nombre, ancho) in enumerate(columnas, 1):
+        c = _celda(ws, fila, i, nombre)
+        c.font = Font(size=10, bold=True, color="FFFFFF")
+        c.fill = PatternFill("solid", fgColor=NAVY)
+        c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        ws.column_dimensions[get_column_letter(i)].width = ancho
+    ws.freeze_panes = f"A{fila + 1}"
+    encabezado = fila
+    for valores in filas:
+        fila += 1
+        for i, v in enumerate(valores, 1):
+            _celda(ws, fila, i, "" if v is None else str(v)).number_format = "@"
+    ws.auto_filter.ref = f"A{encabezado}:{get_column_letter(len(columnas))}{max(encabezado, fila)}"
+    return fila
+
+
+def informe_verificacion_bytes(comparacion, artista, fecha=""):
+    """La comparación después de migrar, en una planilla para mandar.
+
+    Por qué existe. La comparación vivía sólo en la pantalla, y lo que dice
+    hay que hacérselo llegar a otros: a la distribuidora nueva, qué releases
+    entregó con otro código; a la anterior, cuáles tiene que dar de baja. Son
+    tres hojas: todo el catálogo con su estado y qué hacer, los códigos que
+    cambiaron (uno por fila, con el de antes y el de hoy), y lo que sigue en
+    las dos.
+
+    Los códigos de hoy salen del relevamiento nuevo, que los toma de Deezer:
+    el informe lo dice, porque una entrega reciente puede tardar en verse.
+    """
+    from io import BytesIO
+
+    from .validar import gtin13
+
+    releases = sorted(
+        comparacion.get("releases") or [],
+        key=lambda r: ESTADOS_VERIFICACION.index(r["estado"]) if r["estado"] in ESTADOS_VERIFICACION else 99,
+    )
+    wb = Workbook()
+    ws = _hoja(wb)
+    ws.title = T("ver.hoja_resumen")
+    _celda(ws, 1, 1, T("ver.titulo", artista=artista)).font = Font(size=14, bold=True, color=NAVY)
+    notas = [T("ver.contra", fecha=fecha) if fecha else "", *T("ver.notas").split("\n")]
+    cuenta = comparacion.get("resumen") or {}
+    notas.append(
+        " · ".join(
+            f"{_estado_verificacion(e)[0]}: {cuenta[e]}" for e in ESTADOS_VERIFICACION if cuenta.get(e)
+        )
+    )
+    fila = 1
+    for linea in notas:
+        if linea:
+            fila += 1
+            _celda(ws, fila, 1, linea).font = Font(size=9, color="666666")
+    cols = [
+        (T("ver.c_estado"), 20),
+        (T("ver.c_release"), 38),
+        (T("ver.c_anio"), 8),
+        (T("ver.c_distribuidora_antes"), 22),
+        (T("ver.c_distribuidoras_hoy"), 26),
+        (T("ver.c_upc_antes"), 16),
+        (T("ver.c_upc_hoy"), 16),
+        (T("ver.c_que_hacer"), 60),
+    ]
+    _tabla(
+        ws,
+        fila + 2,
+        cols,
+        [
+            [
+                _estado_verificacion(r["estado"])[0],
+                r.get("titulo", ""),
+                r.get("anio") or "",
+                r.get("distribuidora_antes", ""),
+                ", ".join(r.get("distribuidoras_ahora") or []),
+                r.get("upc_antes", ""),
+                r.get("upc_ahora", ""),
+                _estado_verificacion(r["estado"])[1],
+            ]
+            for r in releases
+        ],
+    )
+
+    # Un código por fila: es la hoja para la distribuidora nueva.
+    cambios = []
+    for r in releases:
+        base = [r.get("titulo", ""), ", ".join(r.get("distribuidoras_ahora") or [])]
+        antes, hoy = r.get("upc_antes") or "", r.get("upc_ahora") or ""
+        if antes and hoy and r["estado"] == "codigos_cambiados" and gtin13(antes) != gtin13(hoy):
+            cambios.append([*base, "", "UPC", antes, hoy])
+        for x in r.get("isrc_cambiados") or []:
+            cambios.append([*base, x.get("tema", ""), "ISRC", x.get("antes", ""), x.get("ahora", "")])
+        for x in r.get("isrc_que_no_estan") or []:
+            cambios.append([*base, x.get("tema", ""), "ISRC", x.get("antes", ""), T("ver.no_figura")])
+    ws2 = wb.create_sheet(T("ver.hoja_codigos"))
+    _celda(ws2, 1, 1, T("ver.codigos_bajada")).font = Font(size=9, color="666666")
+    _tabla(
+        ws2,
+        3,
+        [
+            (T("ver.c_release"), 38),
+            (T("ver.c_distribuidoras_hoy"), 26),
+            (T("ver.c_tema"), 38),
+            (T("ver.c_codigo"), 10),
+            (T("ver.c_antes"), 18),
+            (T("ver.c_hoy"), 18),
+        ],
+        cambios,
+    )
+
+    # Lo que sigue en las dos: es la hoja para la distribuidora anterior.
+    ws3 = wb.create_sheet(T("ver.hoja_bajas"))
+    _celda(ws3, 1, 1, T("ver.bajas_bajada")).font = Font(size=9, color="666666")
+    _tabla(
+        ws3,
+        3,
+        [
+            (T("ver.c_distribuidora_antes"), 22),
+            (T("ver.c_release"), 38),
+            (T("ver.c_anio"), 8),
+            (T("ver.c_upc_antes"), 16),
+            (T("ver.c_distribuidoras_hoy"), 26),
+        ],
+        [
+            [
+                r.get("distribuidora_antes", ""),
+                r.get("titulo", ""),
+                r.get("anio") or "",
+                r.get("upc_antes", ""),
+                ", ".join(
+                    d for d in r.get("distribuidoras_ahora") or [] if d != r.get("distribuidora_antes")
+                ),
+            ]
+            for r in releases
+            if r["estado"] == "en_las_dos"
+        ],
+    )
+    buf = BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
 def planilla_producto_bytes(p, artista, incluir_audio=True):
     """Excel de un solo producto, para que viaje dentro de su carpeta."""
     from io import BytesIO

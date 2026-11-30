@@ -917,3 +917,35 @@ test('los textos de corregir y guardar están en los dos idiomas', () => {
   }
   ev(`ponerIdioma('es')`);
 });
+
+test('la comparación se puede guardar como informe, y dice dónde quedó', async () => {
+  catalogoCorregido();
+  ev(`
+    S.comparacion = {
+      fecha: '2026-10-01', artista: 'Artista', otro_artista: false, resumen: { migrado: 1 }, nuevos: [], nuevos_total: 0,
+      releases: [{ titulo: 'Disco', anio: 2019, estado: 'migrado', distribuidora_antes: 'Vieja', distribuidoras_ahora: ['Nueva'],
+                   upc_antes: '', upc_ahora: '', isrc_cambiados: [], isrc_perdidos: [], temas_que_faltan: [] }],
+    };
+    render();
+  `);
+  assert.ok(pantalla.innerHTML.includes('data-accion="guardar-comparacion"'));
+  let pedido = null;
+  ctx.fetch = async (ruta, opciones) => {
+    pedido = { ruta, cuerpo: JSON.parse(opciones.body) };
+    return { ok: true, status: 200, json: async () => ({ ruta: 'C:\\Descargas\\v.xlsx', archivo: 'Artista_<i>.xlsx' }) };
+  };
+  await ev(`ACCIONES['guardar-comparacion']()`);
+  assert.deepEqual(pedido, { ruta: '/api/comparar/guardar', cuerpo: { catalogo_id: 'c1' } });
+  const html = pantalla.innerHTML;
+  assert.ok(html.includes('Guardado en Descargas: Artista_&lt;i&gt;.xlsx.'), 'el nombre, escapado');
+  assert.ok(html.includes('data-accion="mostrar-comparacion"'));
+  await ev(`ACCIONES['cerrar-comparacion']()`);
+  assert.equal(ev('S.comparacionGuardada'), null);
+});
+
+test('una comparación sin nada que comparar no ofrece guardar un informe vacío', () => {
+  catalogoCorregido();
+  ev(`S.comparacion = { fecha: '', artista: 'Artista', otro_artista: false, resumen: {}, nuevos: [], nuevos_total: 0, releases: [] }; render();`);
+  assert.ok(!pantalla.innerHTML.includes('data-accion="guardar-comparacion"'));
+  ev(`S.comparacion = null;`);
+});

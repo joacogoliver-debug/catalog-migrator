@@ -213,6 +213,7 @@ def test_las_rutas_nuevas_exigen_el_token():
             "/api/abrir",
             "/api/comparar",
             "/api/relevamiento/guardar",
+            "/api/comparar/guardar",
         )
         for ruta in rutas:
             c = http.client.HTTPConnection("127.0.0.1", puerto, timeout=5)

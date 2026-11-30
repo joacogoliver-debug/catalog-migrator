@@ -46,7 +46,8 @@ Cuatro pasos, y el orden no es negociable porque cada uno necesita el anterior.
    uno marcado. Se puede filtrar por año, por distribuidora, o buscar.
    Es también donde entra lo que sólo sabe quien usa la app: los códigos que
    le pasó su distribuidora (se importan de su planilla), un código corregido a
-   mano, y los datos que ninguna fuente pública trae.
+   mano, y los datos que ninguna fuente pública trae. Y donde se corrige lo
+   que la validación marca: un título, una fecha, un sello, el orden.
 3. **Elegir qué bajar.** Planilla, portadas, audios.
 4. **Descargar** un ZIP con una carpeta por producto, más el informe de
    validación.
@@ -79,6 +80,11 @@ No son casos borde: son la mitad del producto.
 - **Después de migrar.** El recorrido no termina en el ZIP. Con el catálogo en
   la distribuidora nueva, se compara contra el relevamiento que quedó en el
   paquete, y la app dice qué conservó sus códigos y qué no.
+  Lo que dice es para otros: se guarda como planilla, con una hoja para la
+  distribuidora nueva y otra para la anterior.
+- **Hay trabajo sin guardar.** El catálogo vive en memoria, y lo que se cargó
+  a mano se pierde al cerrar. La app no guarda por su cuenta: avisa mientras
+  haya cambios sin guardar, y un botón deja el relevamiento en Descargas.
 - **Vacío por filtro.** Se filtró de más y no queda nada.
 - **Primera vez.** Términos de uso, y la clave de la API si esta copia no trae
   una.

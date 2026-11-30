@@ -54,6 +54,7 @@ Endpoints:
   GET  /descargar/<ticket>    baja el ZIP con el ticket: es lo que usa el botón
   POST /api/guardar/<id>      copia el ZIP a la carpeta Descargas (ventana de macOS)
   POST /api/relevamiento/guardar   deja en Descargas el relevamiento como está, con lo cargado a mano
+  POST /api/comparar/guardar       deja en Descargas el informe de la última comparación
   POST /api/mostrar           muestra en su carpeta un paquete ya guardado
   POST /api/tidal/...         conexión opcional de Tidal
 """
@@ -101,6 +102,7 @@ from migrador import i18n  # noqa: E402
 from migrador import importar as IMP  # noqa: E402
 from migrador import instantanea as INS  # noqa: E402
 from migrador import migrar_core as M  # noqa: E402
+from migrador import paquete as PQ  # noqa: E402
 from migrador import productos as P  # noqa: E402
 from migrador import relevar_core as R  # noqa: E402
 from migrador import validar as V  # noqa: E402
@@ -459,6 +461,9 @@ class Estado:
         # Dónde quedó el relevamiento guardado de ESTE catálogo, para que
         # guardarlo de nuevo reemplace ese archivo en vez de sumar copias.
         self.relevamiento_guardado = ""
+        # La última comparación con un relevamiento guardado, para poder
+        # bajarla como informe: {"catalogo_id", "datos", "artista", "fecha"}.
+        self.comparacion: dict[str, Any] | None = None
         # Sin anotar, el tipo deducido sería None y guardar la sesión daría
         # error de tipos. Se escribe suelto para no importar `audio` acá.
         self.tidal: "audio_mod.TidalSession | None" = None
@@ -495,6 +500,7 @@ class Estado:
             self.importacion = None
             self.cambios = self.cambios_guardados = 0
             self.relevamiento_guardado = ""
+            self.comparacion = None
 
     def cambio(self):
         """Anota que el catálogo se cambió a mano."""
@@ -1142,6 +1148,12 @@ def api_comparar(body) -> dict[str, Any]:
     with ESTADO.lock:
         comparacion = INS.comparar(antes, list(ESTADO.productos))
         ahora = ESTADO.artista
+        ESTADO.comparacion = {
+            "catalogo_id": ESTADO.catalogo_id,
+            "datos": comparacion,
+            "artista": ahora or artista,
+            "fecha": info.get("fecha", ""),
+        }
     from migrador.texto import comparable
 
     return {
@@ -1152,6 +1164,27 @@ def api_comparar(body) -> dict[str, Any]:
         # que avisarlo antes de que alguien lea «no aparece» en cada fila.
         "otro_artista": bool(artista and ahora and comparable(artista) != comparable(ahora)),
     }
+
+
+def api_comparar_guardar(body) -> dict[str, Any]:
+    """Deja en Descargas el informe de la última comparación, en una planilla.
+
+    Siempre un archivo nuevo: cada comparación es una foto de un día, y la de
+    la semana pasada no se reemplaza por la de hoy.
+    """
+    _mismo_catalogo(body)
+    with ESTADO.lock:
+        c = ESTADO.comparacion
+        if not c or c["catalogo_id"] != ESTADO.catalogo_id:
+            raise ValueError(T("srv.comparacion_vencida"))
+        datos = PQ.informe_verificacion_bytes(c["datos"], c["artista"], c["fecha"])
+        nombre = f"{R.slugify(c['artista'])[:80]}{T('paq.f_verificacion')}"
+    try:
+        destino = _nombre_libre(carpeta_descargas(), nombre)
+        _dejar(destino, _escribir_bytes(datos))
+    except OSError as e:
+        raise ValueError(T("srv.no_se_pudo_guardar_informe", detalle=e)) from None
+    return {"ruta": destino, "archivo": os.path.basename(destino)}
 
 
 def _revisar_espacio(con_audio):
@@ -1395,6 +1428,7 @@ RUTAS_POST = {
     "/api/abrir": api_abrir,
     "/api/relevamiento/guardar": api_guardar_relevamiento,
     "/api/comparar": api_comparar,
+    "/api/comparar/guardar": api_comparar_guardar,
     "/api/preparar": api_preparar,
     "/api/tidal/confirmar": api_tidal_confirmar,
     "/api/mostrar": api_mostrar,
