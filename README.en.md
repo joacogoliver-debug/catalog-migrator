@@ -270,15 +270,34 @@ which is the classic copy-and-paste mistake.
 changed. The format is validated before it is accepted (a mistyped ISRC is
 rejected there, not at ingestion) and it can always be undone.
 
+**Fix what the validation flags.** A release's or a track's title, the release
+date and the label are changed there too. They are what the validation pointed
+at (“label missing”, “the title carries YouTube text”) and could only be fixed
+in the spreadsheet, after the package was built, where nothing validated them
+again. The date is written as `2019-03-08`, `8/3/2019` (day first) or just the
+year, if the day is not known: the date then stays as `<<COMPLETAR>>` and no
+January 1st is made up. What the survey had is not lost: “undo” brings it
+back, and the validation says what was corrected by hand and what was there.
+
+**Confirm or change the track order.** When the order is estimated, you confirm
+it as it stands or move tracks with the arrows. The slots are the ones that
+exist: on a double album tracks swap places and the album stays double. The
+ingestion sheet says so under `Track Order`: `confirmed (manual)`.
+
 **Fill in the fields no source has.** Genre, language, explicit, C line,
 territories and lyrics language are entered once, for the selected releases or
 the whole catalog, and go into the ingestion sheet instead of staying as
 `<<COMPLETAR>>`.
 
-**Reopen a survey without using quota.** Every package carries the survey as it
-stood (`_Survey (to reopen in the app).json`), with what you entered. “Open a
-saved survey”, in step 1, brings it back to the screen without asking YouTube
-or Deezer for anything.
+**Save the survey, and reopen it without using quota.** The catalog lives in
+memory: what you enter by hand is lost if you close the app before saving it.
+“Save the survey” leaves a file in your Downloads folder with the whole catalog
+as it is, everything you entered included, and the app tells you while there
+are unsaved changes. Saving again replaces that same file; it never overwrites
+one it did not write itself in that session. Every package also carries the
+survey of what you selected (`_Survey (to reopen in the app).json`). “Open a
+saved survey”, in step 1, brings either one back to the screen without asking
+YouTube or Deezer for anything.
 
 **Verify the migration.** With the catalog already at the new distributor,
 survey the channel again and use “Compare with a saved survey” with the file
@@ -320,6 +339,8 @@ accept the delivery, and the report always says what it does not look at.
 - A release's ISRCs that came from a single source, and a UPC that matches by
   release title only: they are exported all the same, and are worth confirming
 - A track with more than one candidate recording, none of which was chosen
+- What was corrected by hand in a release (title, date, label, order), with
+  what the survey had: not a problem, it is where the data came from
 - A recording that is in stores with two ISRCs, one per delivery: the release's
   own is used, and it is worth telling the distributor
 - The cover is grayscale, indexed color or transparent
@@ -505,10 +526,11 @@ what it detected, and it does not include your key.
   every request, so no page open in your browser can talk to it.
 - **Your API key stays on your computer**, it is never sent anywhere other than
   Google.
-- **The catalog is not stored.** It lives in memory while the app is open.
-  The only thing left is what you download: the package carries the survey in
-  a file, which is yours and stays wherever you save it, to reopen or compare
-  later.
+- **The app does not store the catalog on its own.** It lives in memory while
+  the app is open. The only thing left is what you download or save: the
+  package, which carries the survey in a file, and the survey by itself when
+  you press “Save the survey”, which goes to your Downloads folder. They are
+  yours and stay wherever you leave them, to reopen or compare later.
 - **The files you import never leave your machine.** Your distributor's
   spreadsheet and the saved survey are read by the local server, and nothing
   else.
@@ -674,7 +696,7 @@ points one way, which is why the core can be tested without a server.
 | `src/migrador/relevar_core.py` | YouTube survey + ISRC/UPC via Deezer |
 | `src/migrador/completitud.py` | What the Deezer discography has that did not show up on YouTube |
 | `src/migrador/evidencia.py` | How well checked each code is: confirmed, inferred or doubtful |
-| `src/migrador/ediciones.py` | What the user enters: a corrected code, and the fields nobody else has |
+| `src/migrador/ediciones.py` | What the user enters: a corrected code, title, date, label or track order, and the fields nobody else has |
 | `src/migrador/importar.py` | The current distributor's spreadsheet, read and reconciled against the catalog |
 | `src/migrador/instantanea.py` | The saved survey: dumping it, reopening it and comparing it with a new one |
 | `src/migrador/productos.py` | Groups tracks into products and filters the selection |
@@ -762,9 +784,10 @@ pytest -q --cov
 | `tests/test_propiedades.py` | What has to hold for any input: names inside the ZIP, codes, the imported spreadsheet and the saved survey |
 | `tests/test_evidencia.py` | Which code is confirmed and which only inferred, plus the pacing and memo of the Deezer requests |
 | `tests/test_ediciones.py` | What is entered by hand: validated, marked, undoable, and reaching the sheet |
+| `tests/test_correcciones.py` | The title, date, label and order corrected by hand: undoable, also after saving and reopening, and stated in the package |
 | `tests/test_importar.py` | The distributor's spreadsheet: what it confirms, what it fills in, and that a conflict is never applied on its own |
 | `tests/test_instantanea.py` | The saved survey: that it comes back the same, that a foreign file does no harm, and the comparison |
-| `tests/test_rutas_edicion.py` | The routes that change the catalog, behind the same defences as the rest |
+| `tests/test_rutas_edicion.py` | The routes that change and save the catalog, behind the same defences as the rest |
 | `tests/test_completitud.py` | What is missing against the Deezer discography: whose it is, what counts as the same recording and how far the notice reaches |
 | `tests/test_ci.py` | The CI's supply chain rules: actions pinned by SHA, permissions, timeouts, auditing |
 | `tests/test_secretos.py` | That the key does not leave where it belongs: header, permissions, history |

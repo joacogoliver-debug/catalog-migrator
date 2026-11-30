@@ -38,6 +38,20 @@ Lo que cambió en cada versión publicada. Los números siguen
   lo elegido o para todo el catálogo, y van a la hoja de ingesta en vez de
   quedar como `<<COMPLETAR>>`. La línea © se puede armar sola con el año y el
   titular de cada producto.
+- **Corregir lo que la validación marca.** El título de un producto o de un
+  tema, la fecha de lanzamiento y el sello se cambian desplegando el producto.
+  La validación decía «falta el sello» o «el título arrastra texto de YouTube»
+  y la única salida era arreglarlo en la planilla, después de armado el
+  paquete. La fecha se escribe como `2019-03-08`, `8/3/2019` o sólo el año. Se
+  puede deshacer, y la validación dice qué se corrigió a mano y qué había.
+- **Confirmar o cambiar el orden de los temas.** Un orden estimado se confirma
+  como está, o los temas se mueven con dos flechas. La hoja de ingesta lo dice:
+  `confirmed (manual)`.
+- **Guardar el relevamiento.** Lo cargado a mano vivía sólo en memoria hasta
+  armar un paquete: cerrar la app antes era perderlo. «Guardar el
+  relevamiento» deja en Descargas el catálogo entero como está, y la app avisa
+  mientras haya cambios sin guardar. Guardar de nuevo reemplaza ese archivo y
+  nunca pisa uno que no haya escrito ella.
 - **Reabrir un relevamiento sin gastar cupo.** Cada paquete trae el
   relevamiento tal como quedó, con lo que cargaste. «Abrir un relevamiento
   guardado», en el paso 1, lo devuelve a la pantalla sin pedirle nada a YouTube
@@ -48,6 +62,8 @@ Lo que cambió en cada versión publicada. Los números siguen
   cambió de código.
 
 ### Mejorado
+- **El detalle de un producto ya no se pliega y se vuelve a abrir con cada
+  corrección.** La animación de despliegue corría en cada cambio hecho adentro.
 - **Deezer deja de cortar los pedidos por exceso.** La app le pedía más rápido
   de lo que permite (cincuenta cada cinco segundos): en el catálogo medido, 28
   de 422 pedidos volvían rechazados y se reintentaban con esperas de hasta ocho

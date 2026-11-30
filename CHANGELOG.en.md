@@ -39,6 +39,21 @@ What changed in every published version. The numbers follow
   or the whole catalog, and go into the ingestion sheet instead of staying as
   `<<COMPLETAR>>`. The C line can be built from each release's year and rights
   holder.
+- **Fix what the validation flags.** A release's or a track's title, the
+  release date and the label are changed with the release expanded. The
+  validation said “label missing” or “the title carries YouTube text” and the
+  only way out was fixing it in the spreadsheet, after the package was built.
+  The date is written as `2019-03-08`, `8/3/2019` (day first) or just the year.
+  It can be undone, and the validation says what was corrected by hand and
+  what was there.
+- **Confirm or change the track order.** An estimated order is confirmed as it
+  stands, or tracks are moved with two arrows. The ingestion sheet says so:
+  `confirmed (manual)`.
+- **Save the survey.** What was entered by hand lived only in memory until a
+  package was built: closing the app before that lost it. “Save the survey”
+  leaves the whole catalog as it is in Downloads, and the app tells you while
+  there are unsaved changes. Saving again replaces that file and never
+  overwrites one it did not write itself.
 - **Reopen a survey without using quota.** Every package carries the survey as
   it stood, with what you entered. “Open a saved survey”, in step 1, brings it
   back without asking YouTube or Deezer for anything.
@@ -47,6 +62,8 @@ What changed in every published version. The numbers follow
   still at both, not migrated, missing, or with a changed code.
 
 ### Improved
+- **A release's detail no longer folds and reopens on every correction.** The
+  unfolding animation ran on each change made inside it.
 - **Deezer no longer throttles the requests.** The app asked faster than it
   allows (fifty every five seconds): in the measured catalog, 28 of 422
   requests came back rejected and were retried with waits of up to eight

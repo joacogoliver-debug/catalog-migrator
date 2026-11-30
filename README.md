@@ -268,15 +268,35 @@ pegar.
 pueden cambiar. Se valida el formato antes de aceptarlo (un ISRC mal tipeado se
 rechaza ahí y no en la ingesta) y siempre se puede deshacer.
 
+**Corregir lo que la validación marca.** El título de un producto o de un
+tema, la fecha de lanzamiento y el sello también se cambian ahí. Es lo que la
+validación señalaba («falta el sello», «el título arrastra texto de YouTube»)
+y antes sólo se podía arreglar en la planilla, después de armado el paquete,
+donde ya nadie volvía a validar. La fecha se escribe como `2019-03-08`,
+`8/3/2019` o sólo el año, si el día no se sabe: en ese caso la fecha sigue
+como `<<COMPLETAR>>` y no se inventa un 1 de enero. Lo que traía el
+relevamiento no se pierde: «deshacer» lo devuelve, y la validación dice qué se
+corrigió a mano y qué había.
+
+**Confirmar o cambiar el orden de los temas.** Cuando el orden es estimado, lo
+confirmás como está o movés los temas con las flechas. Los lugares son los que
+hay: en un disco doble los temas cambian de lugar y el disco sigue doble. La
+hoja de ingesta lo dice en `Track Order`: `confirmed (manual)`.
+
 **Completar los datos que ninguna fuente trae.** Género, idioma, explicit,
 línea ©, territorios e idioma de la letra se cargan una vez, para los productos
 elegidos o para todo el catálogo, y van a la hoja de ingesta en vez de quedar
 como `<<COMPLETAR>>`.
 
-**Reabrir un relevamiento sin gastar cupo.** Cada paquete trae el relevamiento
-tal como quedó (`_Relevamiento (para reabrir en la app).json`), con lo que
-cargaste. «Abrir un relevamiento guardado», en el paso 1, lo devuelve a la
-pantalla sin pedirle nada a YouTube ni a Deezer.
+**Guardar el relevamiento, y reabrirlo sin gastar cupo.** El catálogo vive en
+memoria: lo que cargás a mano se pierde si cerrás la app antes de guardarlo.
+«Guardar el relevamiento» deja en tu carpeta Descargas un archivo con el
+catálogo entero como está, con todo lo cargado, y la app avisa mientras haya
+cambios sin guardar. Guardar otra vez reemplaza ese mismo archivo; nunca pisa
+uno que no haya escrito ella en esa sesión. Cada paquete trae además el
+relevamiento de lo que elegiste (`_Relevamiento (para reabrir en la app).json`).
+«Abrir un relevamiento guardado», en el paso 1, devuelve cualquiera de los dos
+a la pantalla sin pedirle nada a YouTube ni a Deezer.
 
 **Verificar la migración.** Con el catálogo ya en la distribuidora nueva,
 relevá el canal de nuevo y usá «Comparar con un relevamiento guardado» con el
@@ -318,6 +338,8 @@ informe dice siempre qué no mira.
   coincide sólo por el título del release: se exportan igual, y conviene
   confirmarlos
 - Un tema con más de una grabación candidata, entre las que no se eligió
+- Lo que se corrigió a mano en un producto (título, fecha, sello, orden), con
+  lo que traía el relevamiento: no es un problema, es de dónde salió el dato
 - Una grabación que está en las tiendas con dos ISRC, uno por cada entrega: se
   usa el del release, y conviene avisarle a la distribuidora
 - La portada está en escala de grises, en colores indexados o con transparencia
@@ -503,10 +525,11 @@ y no incluye tu clave.
   página abierta en tu navegador puede hablarle.
 - **Tu clave de la API queda en tu computadora**, nunca se manda a ningún lado
   que no sea Google.
-- **No se guarda el catálogo.** Vive en memoria mientras la app está abierta.
-  Lo único que queda es lo que vos bajás: el paquete trae el relevamiento en
-  un archivo, que es tuyo y queda donde lo guardes, para reabrirlo o
-  compararlo más adelante.
+- **La app no guarda el catálogo por su cuenta.** Vive en memoria mientras
+  está abierta. Lo único que queda es lo que vos bajás o guardás: el paquete,
+  que trae el relevamiento en un archivo, y el relevamiento suelto cuando
+  tocás «Guardar el relevamiento», que va a tu carpeta Descargas. Son tuyos y
+  quedan donde los dejes, para reabrirlos o compararlos más adelante.
 - **Los archivos que importás no salen de tu máquina.** La planilla de tu
   distribuidora y el relevamiento guardado los lee el servidor local, y nada
   más.
@@ -670,7 +693,7 @@ un solo sentido, y por eso el núcleo se puede probar sin levantar un servidor.
 | `src/migrador/relevar_core.py` | Relevamiento de YouTube + ISRC/UPC por Deezer |
 | `src/migrador/completitud.py` | Qué tiene la discografía de Deezer que no apareció en YouTube |
 | `src/migrador/evidencia.py` | Qué tan comprobado está cada código: confirmado, inferido o dudoso |
-| `src/migrador/ediciones.py` | Lo que carga el usuario: un código corregido, y los campos que nadie más trae |
+| `src/migrador/ediciones.py` | Lo que carga el usuario: un código, un título, una fecha, un sello o el orden corregidos, y los campos que nadie más trae |
 | `src/migrador/importar.py` | La planilla de la distribuidora actual, leída y conciliada contra el catálogo |
 | `src/migrador/instantanea.py` | El relevamiento guardado: volcarlo, reabrirlo y compararlo con uno nuevo |
 | `src/migrador/productos.py` | Agrupa tracks en productos y filtra la selección |
@@ -758,9 +781,10 @@ pytest -q --cov
 | `tests/test_propiedades.py` | Lo que tiene que ser cierto para cualquier entrada: nombres adentro del ZIP, códigos, la planilla importada y el relevamiento guardado |
 | `tests/test_evidencia.py` | Qué código está confirmado y cuál sólo inferido, y el ritmo y la memoria de los pedidos a Deezer |
 | `tests/test_ediciones.py` | Lo que se carga a mano: validado, marcado, que se pueda deshacer, y que llegue a la hoja |
+| `tests/test_correcciones.py` | El título, la fecha, el sello y el orden corregidos a mano: que se puedan deshacer, también después de guardar y reabrir, y que el paquete lo diga |
 | `tests/test_importar.py` | La planilla de la distribuidora: qué confirma, qué completa, y que un conflicto no se aplique solo |
 | `tests/test_instantanea.py` | El relevamiento guardado: que vuelva igual, que un archivo ajeno no haga daño, y la comparación |
-| `tests/test_rutas_edicion.py` | Las rutas por las que se cambia el catálogo, con las mismas defensas que el resto |
+| `tests/test_rutas_edicion.py` | Las rutas por las que se cambia y se guarda el catálogo, con las mismas defensas que el resto |
 | `tests/test_completitud.py` | Qué falta respecto de la discografía de Deezer: de quién es, qué cuenta como la misma grabación y hasta dónde llega el aviso |
 | `tests/test_ci.py` | Las reglas de supply chain del CI: acciones por SHA, permisos, timeouts, auditoría |
 | `tests/test_secretos.py` | Que la clave no salga de donde tiene que estar: cabecera, permisos, historia |
