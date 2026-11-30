@@ -64,6 +64,21 @@ What changed in every published version. The numbers follow
 - **Verify the migration.** “Compare with a saved survey” says, release by
   release, whether it is at the new distributor with the same UPC and ISRCs,
   still at both, not migrated, missing, or with a changed code.
+- **Fill in your new distributor's sheet.** Every distributor asks for its own
+  upload sheet, and moving the ingestion sheet into those columns meant
+  copying and pasting them one by one. Now you pick that empty sheet (xlsx or
+  CSV, with whatever instructions it has on top), the app suggests which
+  catalog field each column takes and the package brings it filled in: the
+  same columns, in the same order, one row per track. Only what is recognized
+  for certain is suggested, in Spanish or in English; a bare “Title” or
+  “Artist” is left for you to choose, with the candidates on screen and what
+  the first track would get next to them. What the app does not have is marked
+  `<<COMPLETAR>>`, never left empty. The usual ingestion sheet is still
+  generated as always, and the two say the same thing. Values are not
+  translated into the template's words (`album` does not become “Album”): the
+  app says so, and when the template declares which values a column accepts,
+  it shows which ones fall outside. The mapping travels in the saved survey,
+  so you do not redo it when reopening.
 
 ### Improved
 - **A release's detail no longer folds and reopens on every correction.** The
@@ -106,6 +121,20 @@ What changed in every published version. The numbers follow
   used as a path or let in unescaped.
 - `docs/MEJORAS-3.md` keeps the record of the cycle: what was measured, what
   was decided and what is left.
+- One more engine module, `plantilla`, which does not touch the network
+  either. It reuses file reading and header recognition from `importar` (which
+  now exposes `es_xlsx`, `fila_de_encabezado`, `_hojas_xlsx`, `_texto_de_csv`
+  and `_separador_csv` as functions, with no change in behaviour) and takes
+  its values from `paquete.filas_ingesta`. Three new routes (`/api/plantilla`,
+  `/api/plantilla/aplicar` and `/api/plantilla/quitar`), behind the same three
+  defences.
+- 111 more Python tests and 9 for the interface, among them the round trip of
+  a template with headers in Spanish and in English, in xlsx and in CSV. The
+  template is one more piece of outside data: there are tests that its name is
+  never a path, that a title that looks like a formula does not reach the
+  filled-in file alive, and that nothing it carries is let in unescaped. Two
+  new rules in the property-based tests found a title made only of whitespace
+  that came out as an empty cell instead of a marked one.
 
 ## [1.3.5] — 2026-11-24
 

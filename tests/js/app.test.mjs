@@ -984,3 +984,183 @@ test('si mover un tema descartó la propuesta de la planilla, el panel se cierra
   assert.ok(ev('S.hecho').includes('Importá el archivo de nuevo'));
   ev(`S.hecho = '';`);
 });
+// ------------------------------------------------------------ la plantilla de la distribuidora nueva
+
+const DATOS_INGESTA = ['UPC', 'Release Title', 'Release Type', 'Track Title', 'ISRC', 'Audio File', 'Additional Artists'];
+
+function propuestaDePlantilla() {
+  return {
+    id: 'pl1', nombre: '<b>carga</b>.xlsx', formato: 'xlsx', hoja: '<i>Lanzamientos</i>', hojas: ['Ayuda', '<i>Lanzamientos</i>'],
+    fila: 4, filas_debajo: 1, se_pierde: ['listas'],
+    datos: DATOS_INGESTA, con_vocabulario: ['Release Type'], del_paquete: ['Audio File'],
+    tema: '<u>Uno</u>',
+    muestra: { UPC: '0885012345673', 'Release Title': '<script>x</script>', 'Release Type': 'album', 'Track Title': '<u>Uno</u>', ISRC: '<<COMPLETAR>>', 'Additional Artists': '' },
+    columnas: [
+      { indice: 0, encabezado: '<img src=x onerror=alert(1)>', dato: 'Release Title', origen: 'encabezado', candidatos: [], con_lista: false, valores: [] },
+      { indice: 1, encabezado: 'Title', dato: '', origen: '', candidatos: ['Track Title', 'Release Title'], con_lista: false, valores: [] },
+      { indice: 2, encabezado: 'Type', dato: 'Release Type', origen: 'guardado', candidatos: [], con_lista: true, valores: ['Single', '<s>EP</s>', 'Album'] },
+      { indice: 4, encabezado: 'Catalog "Number"', dato: '', origen: '', candidatos: [], con_lista: true, valores: [] },
+      { indice: 5, encabezado: 'ISRC', dato: 'ISRC', origen: 'encabezado', candidatos: [], con_lista: false, valores: [] },
+      { indice: 6, encabezado: 'Archivo', dato: 'Audio File', origen: 'guardado', candidatos: [], con_lista: false, valores: [] },
+    ],
+  };
+}
+
+function conPlantilla() {
+  catalogoConEvidencia();
+  ev(`adoptarPlantilla(${JSON.stringify(propuestaDePlantilla())}); render();`);
+  return pantalla.innerHTML;
+}
+
+/** El <select> de una columna, con sus opciones, tal como quedó dibujado. */
+function selectDe(html, indice) {
+  const m = new RegExp(`<select[^>]*data-columna="${indice}"[^>]*>([\\s\\S]*?)</select>`).exec(html);
+  assert.ok(m, `no se dibujó el selector de la columna ${indice}`);
+  return m[1];
+}
+
+test('lo que trae la plantilla llega escapado: encabezados, hoja, archivo, listas y la muestra', () => {
+  const html = conPlantilla();
+  for (const crudo of ['<img src=x', '<b>carga', '<i>Lanzamientos', '<s>EP', '<script>x', '<u>Uno', 'Catalog "Number"']) {
+    assert.ok(!html.includes(crudo), `entró sin escapar: ${crudo}`);
+  }
+  assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'), 'el encabezado tenía que verse, escapado');
+  assert.ok(html.includes('aria-label="Dato para la columna Catalog &quot;Number&quot;"'), 'tampoco rompe un atributo');
+  assert.ok(html.includes('Single · &lt;s&gt;EP&lt;/s&gt; · Album'), 'los valores de la lista se muestran, escapados');
+  assert.ok(html.includes('&lt;&lt;COMPLETAR&gt;&gt;'), 'la marca se ve como texto');
+  ev(`S.plantilla = null;`);
+});
+
+test('una columna dudosa no viene elegida: se ofrecen sus candidatos primero y se dice', () => {
+  const html = conPlantilla();
+  const dudosa = selectDe(html, 1);
+  assert.ok(/<option value="" selected>/.test(dudosa), '«Title» no se mapea sola');
+  assert.ok(!/<option value="[^"]+" selected>/.test(dudosa));
+  const orden = [...dudosa.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]);
+  assert.deepEqual(orden.slice(0, 3), ['', 'Track Title', 'Release Title'], 'los candidatos van arriba');
+  assert.equal(orden.length, DATOS_INGESTA.length + 1, 'y después todo lo demás, una vez cada uno');
+  assert.ok(html.includes('Puede ser Track Title · Release Title: elegí cuál.'));
+  // La que se reconoció con seguridad sí viene elegida, y la que no se conoce, no.
+  assert.ok(/<option value="Release Title" selected>/.test(selectDe(html, 0)));
+  assert.ok(/<option value="" selected>/.test(selectDe(html, 4)));
+  assert.ok(html.includes('6</span> columnas, <span class="n">4</span> con dato'), 'cuenta las que llevan dato');
+  ev(`S.plantilla = null;`);
+});
+
+test('al lado de cada columna se ve lo que va a llevar, sin adelantar lo que no se sabe', () => {
+  const html = conPlantilla();
+  assert.ok(html.includes('Toda la columna va marcada.'), 'una columna sin dato lo dice');
+  assert.ok(html.includes('La app no lo tiene para este tema.'), 'un dato que falta en el primer tema, también');
+  assert.ok(html.includes('Se sabe recién al armar el paquete.'), 'el archivo de audio no se adelanta');
+  assert.ok(html.includes('Como lo habías elegido.'), 'lo que venía del relevamiento guardado se dice');
+  assert.ok(html.includes('La plantilla limita esta columna a una lista de valores.'));
+  assert.ok(html.includes('sin traducirlos a las palabras de la plantilla') && html.includes('Revisalos en el archivo lleno: Type.'),
+    'los valores no se traducen, y se dice en cuáles mirar');
+  assert.ok(html.includes('1 fila debajo de los encabezados'), 'lo que la plantilla traía debajo se deja y se dice');
+  assert.ok(html.includes('el archivo lleno no las va a tener'), 'lo que no se puede conservar se avisa');
+  // Elegir otro dato cambia la muestra de esa columna.
+  ev(`S.plantillaMapeo['1'] = 'Additional Artists'; render();`);
+  assert.ok(pantalla.innerHTML.includes('Vacío en este tema: no hay otros artistas.'));
+  assert.ok(/<option value="Additional Artists" selected>/.test(selectDe(pantalla.innerHTML, 1)));
+  ev(`S.plantilla = null;`);
+});
+
+test('el mapeo viaja al servidor como se eligió, y la plantilla elegida queda a la vista', async () => {
+  conPlantilla();
+  const cuerpos = [];
+  const fetchDeAntes = ctx.fetch;
+  ctx.fetch = async (ruta, opciones) => {
+    cuerpos.push([ruta, JSON.parse(opciones.body)]);
+    return { ok: true, status: 200, json: async () => ({
+      temas: 3,
+      plantilla: { elegida: { id: 'pl1', nombre: '<b>carga</b>.xlsx', formato: 'xlsx', columnas: 6, con_dato: 5, sin_dato: ['Catalog <Number>'], archivo: '_Plantilla de la distribuidora nueva.xlsx' }, recordada: null },
+      fuera_de_lista: [{ encabezado: 'Type', dato: 'Release Type', valores: ['album', '<i>single</i>'], filas: 3 }],
+    }) };
+  };
+  ev(`S.plantillaMapeo['1'] = 'Track Title'; S.resultado = { archivo: 'viejo.zip' };`);
+  await ev(`ACCIONES['aplicar-plantilla']()`);
+  assert.equal(cuerpos[0][0], '/api/plantilla/aplicar');
+  assert.deepEqual(cuerpos[0][1], {
+    catalogo_id: 'c1', id: 'pl1',
+    mapeo: { 0: 'Release Title', 1: 'Track Title', 2: 'Release Type', 4: '', 5: 'ISRC', 6: 'Audio File' },
+  });
+  assert.equal(ev('S.plantilla'), null, 'el panel se cierra');
+  assert.equal(ev('S.resultado'), null, 'el paquete armado antes no trae la plantilla');
+  const html = pantalla.innerHTML;
+  assert.ok(html.includes('<strong>&lt;b&gt;carga&lt;/b&gt;.xlsx</strong>: <span class="n">5</span> de <span class="n">6</span> columnas con dato'));
+  assert.ok(html.includes('Catalog &lt;Number&gt;') && !html.includes('Catalog <Number>'));
+  assert.ok(html.includes('album · &lt;i&gt;single&lt;/i&gt;'), 'lo que la lista no admite se avisa, escapado');
+  assert.ok(html.includes('data-accion="cambiar-plantilla"') && html.includes('data-accion="quitar-plantilla"'));
+  // En el paso 3 se anuncia que va con las planillas, y en el 4, que vino.
+  ev(`S.config = { ...S.config, entorno: {} }; S.paso = 3; render();`);
+  assert.ok(pantalla.innerHTML.includes('Suma la plantilla de tu distribuidora nueva, llena (_Plantilla de la distribuidora nueva.xlsx).'));
+  ev(`S.paso = 4; S.resultado = { archivo: 'p.zip', bytes: 10, productos: 1, portadas: 1, plantilla: '<b>x</b>.xlsx' }; render();`);
+  assert.ok(pantalla.innerHTML.includes('llena: &lt;b&gt;x&lt;/b&gt;.xlsx.'));
+  ctx.fetch = fetchDeAntes;
+  ev(`S.paso = 2; S.resultado = null; S.hecho = ''; S.plantillaAvisos = []; S.catalogo.plantilla = null;`);
+});
+
+test('un mapeo que el servidor rechaza deja el panel abierto con el error al lado', async () => {
+  conPlantilla();
+  const fetchDeAntes = ctx.fetch;
+  ctx.fetch = async () => ({ ok: false, status: 400, json: async () => ({ error: 'Esa plantilla ya no está cargada.' }) });
+  await ev(`ACCIONES['aplicar-plantilla']()`);
+  assert.equal(ev('S.errorHerramienta'), 'Esa plantilla ya no está cargada.');
+  assert.ok(ev('S.plantilla !== null'), 'no se pierde lo elegido');
+  assert.equal(ev('S.fatal'), '', 'no es un error de la app');
+  ctx.fetch = fetchDeAntes;
+  ev(`S.plantilla = null; S.errorHerramienta = '';`);
+});
+
+test('releer la plantilla manda la fila y la hoja que se indicaron, y otra hoja busca su fila sola', async () => {
+  conPlantilla();
+  const cuerpos = [];
+  const fetchDeAntes = ctx.fetch;
+  ctx.fetch = async (ruta, opciones) => {
+    cuerpos.push([ruta, JSON.parse(opciones.body)]);
+    return { ok: true, status: 200, json: async () => ({ ...propuestaDePlantilla(), id: 'pl2', fila: 7 }) };
+  };
+  poner('#plantilla-fila', { value: '7' });
+  poner('#plantilla-hoja', { value: '<i>Lanzamientos</i>' });
+  await ev(`ACCIONES['releer-plantilla']()`);
+  assert.deepEqual(cuerpos[0], ['/api/plantilla', { catalogo_id: 'c1', id: 'pl1', fila: 7, hoja: '<i>Lanzamientos</i>' }]);
+  assert.equal(ev('S.plantilla.id'), 'pl2', 'la propuesta nueva reemplaza a la anterior');
+  // Otra hoja con la fila sin tocar: la fila era de la hoja de antes.
+  nodos.get('#plantilla-hoja').value = 'Ayuda';
+  await ev(`ACCIONES['releer-plantilla']()`);
+  assert.deepEqual(cuerpos[1][1], { catalogo_id: 'c1', id: 'pl2', fila: 0, hoja: 'Ayuda' });
+  nodos.delete('#plantilla-fila'); nodos.delete('#plantilla-hoja');
+  ctx.fetch = fetchDeAntes;
+  ev(`S.plantilla = null;`);
+});
+
+test('un relevamiento reabierto dice de qué plantilla recuerda el mapeo, y quitarla lo saca', async () => {
+  catalogoConEvidencia();
+  ev(`S.catalogo.plantilla = { elegida: null, recordada: { nombre: '<b>vieja</b>.csv' } }; render();`);
+  assert.ok(pantalla.innerHTML.includes('se guardó con el mapeo de «&lt;b&gt;vieja&lt;/b&gt;.csv»'));
+  backend({ '/api/plantilla/quitar': { plantilla: { elegida: null, recordada: null } } });
+  await ev(`ACCIONES['quitar-plantilla']()`);
+  assert.ok(!pantalla.innerHTML.includes('se guardó con el mapeo'));
+  assert.equal(ev('S.hecho'), 'La plantilla ya no va en el paquete.');
+  ev(`S.hecho = '';`);
+});
+
+test('otro catálogo cierra el mapeo que estaba a la vista, pero no pierde la plantilla elegida', () => {
+  conPlantilla();
+  const elegida = { id: 'pl1', nombre: 'carga.csv', formato: 'csv', columnas: 3, con_dato: 3, sin_dato: [], archivo: 'x.csv' };
+  ev(`adoptarCatalogo({ ...S.catalogo, catalogo_id: 'c2', plantilla: { elegida: ${JSON.stringify(elegida)}, recordada: null } }); render();`);
+  assert.equal(ev('S.plantilla'), null);
+  assert.ok(pantalla.innerHTML.includes('<strong>carga.csv</strong>'), 'la que ya estaba elegida viene con el catálogo');
+  ev(`S.catalogo.plantilla = null;`);
+});
+
+test('los textos de la plantilla están en los dos idiomas', () => {
+  for (const idioma of ['es', 'en']) {
+    ev(`ponerIdioma('${idioma}')`);
+    const html = conPlantilla();
+    assert.ok(!/\b(pla|herr|paso3|paso4)\.[a-z_]+/.test(html.replace(/data-[a-z-]+="[^"]*"/g, '')), `${idioma}: quedó una clave sin traducir`);
+    ev(`S.plantilla = null; S.catalogo.plantilla = { elegida: { id: 'x', nombre: '', formato: 'csv', columnas: 2, con_dato: 1, sin_dato: ['A'], archivo: 'a.csv' }, recordada: null }; S.plantillaAvisos = [{ encabezado: 'T', valores: ['a'] }]; render();`);
+    assert.ok(!/\bpla\.[a-z_]+/.test(pantalla.innerHTML), `${idioma}: el estado de la elegida`);
+  }
+  ev(`ponerIdioma('es'); S.plantilla = null; S.catalogo.plantilla = null; S.plantillaAvisos = [];`);
+});

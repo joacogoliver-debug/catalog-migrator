@@ -372,6 +372,73 @@ class PropuestaImportacion(TypedDict):
     resumen: dict[str, int]
 
 
+class ColumnaPlantilla(TypedDict):
+    """Una columna de la plantilla de la distribuidora nueva (ver `plantilla`)."""
+
+    indice: int  # su posición en la planilla, desde 0
+    encabezado: str  # tal como está escrito en la plantilla
+    # La columna de la hoja de ingesta que la llena, o "" si no se reconoció
+    # con seguridad o no la tenemos: sin dato, va entera en <<COMPLETAR>>.
+    dato: str
+    origen: str  # "encabezado" (se reconoció), "guardado" (ya venía elegido) o ""
+    # Cuando el encabezado puede ser más de un dato. No se elige: se ofrecen.
+    candidatos: list[str]
+    # Si la plantilla limita esa columna a una lista de valores, y cuáles son
+    # cuando se pudieron leer. La app no traduce sus valores a esa lista.
+    con_lista: bool
+    valores: list[str]
+
+
+class PlantillaLeida(TypedDict):
+    """Lo que `plantilla.leer` saca del archivo: dónde está el encabezado, qué
+    columnas tiene y lo que hace falta para escribir debajo sin moverle nada."""
+
+    formato: str  # "xlsx" o "csv"
+    hoja: str  # la hoja que se llena ("" en un CSV)
+    hojas: list[str]
+    fila: int  # la fila del encabezado en el archivo, desde 1
+    ultima: int  # la última fila con algo escrito; el catálogo va debajo
+    filas_debajo: int  # cuántas filas traía la plantilla debajo del encabezado
+    ancho: int  # cuántas columnas ocupa el encabezado, contando las vacías
+    columnas: list[ColumnaPlantilla]
+    separador: str  # de un CSV
+    fin_de_linea: str
+    # Lo que el archivo lleno no va a conservar de la plantilla: "listas"
+    # (desplegables en un formato que no se sabe reescribir) o "formato".
+    se_pierde: list[str]
+
+
+class EntradaMapeo(TypedDict):
+    encabezado: str
+    dato: str
+
+
+class MapeoGuardado(TypedDict):
+    """El mapeo elegido, como viaja en el relevamiento guardado: por
+    encabezado y no por posición, para que valga aunque la plantilla cambie
+    de lugar una columna."""
+
+    nombre: str  # el archivo de la plantilla, para decir de cuál era
+    mapeo: list[EntradaMapeo]
+
+
+class PlantillaElegida(TypedDict):
+    """La plantilla con su mapeo ya decidido, lista para llenar."""
+
+    nombre: str
+    datos: bytes
+    leida: PlantillaLeida
+    mapeo: list[str]  # un dato por columna de `leida["columnas"]`; "" es «no la tengo»
+
+
+class ArchivoDelPaquete(TypedDict):
+    """La plantilla ya llena, como la recibe `paquete.build_zip`."""
+
+    nombre: str  # con qué nombre queda en la raíz del ZIP
+    contenido: bytes
+    leeme: str  # su sección del LEEME
+
+
 class ReleaseComparado(TypedDict):
     """Qué pasó con un release de un relevamiento guardado (ver `instantanea`)."""
 
@@ -701,6 +768,9 @@ class PaqueteListo(TypedDict):
     validacion: ValidacionParaUI
     portadas: int
     productos: int
+    # El nombre con que quedó en el ZIP la planilla de la distribuidora nueva,
+    # llena, o "" si el paquete no la lleva (ver `plantilla`).
+    plantilla: str
 
 
 class ResultadoMigracion(TypedDict):

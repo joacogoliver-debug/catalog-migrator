@@ -49,6 +49,7 @@ import io
 import re
 import zipfile
 from difflib import SequenceMatcher
+from typing import Any
 
 from . import ediciones, evidencia
 from .contratos import FilaImportada, ItemImportacion, Producto, PropuestaImportacion, Track
@@ -234,21 +235,27 @@ def _columnas_por_contenido(filas: list[list[str]], ya: dict[str, int]) -> dict[
 # ============================================================
 
 
-def _celdas_csv(datos: bytes) -> list[list[str]]:
-    texto = None
+def _texto_de_csv(datos: bytes) -> str:
+    """El CSV como texto, en la primera codificación con la que se deja leer."""
     for codificacion in ("utf-8-sig", "utf-16", "cp1252"):
         try:
-            texto = datos.decode(codificacion)
-            break
+            return datos.decode(codificacion)
         except UnicodeError:
             continue
-    if texto is None:
-        raise ArchivoInvalido(T("imp.no_se_lee"))
+    raise ArchivoInvalido(T("imp.no_se_lee"))
+
+
+def _separador_csv(texto: str) -> str:
+    """El separador de un CSV, deducido de sus primeras líneas: uno exportado
+    con la configuración regional en castellano usa punto y coma."""
     muestra = texto[:8192]
-    # El separador se deduce de las primeras líneas: un CSV exportado con la
-    # configuración regional en castellano usa punto y coma.
     cuentas = {sep: muestra.count(sep) for sep in (",", ";", "\t", "|")}
-    separador = max(cuentas, key=lambda s: cuentas[s]) if any(cuentas.values()) else ","
+    return max(cuentas, key=lambda s: cuentas[s]) if any(cuentas.values()) else ","
+
+
+def _celdas_csv(datos: bytes) -> list[list[str]]:
+    texto = _texto_de_csv(datos)
+    separador = _separador_csv(texto)
     filas = []
     # `newline=""` es lo que pide el módulo csv: sin eso, un retorno de carro
     # suelto adentro de un campo (un CSV de Mac viejo, o un archivo que no es
@@ -266,7 +273,8 @@ def _celdas_csv(datos: bytes) -> list[list[str]]:
     return filas
 
 
-def _celdas_xlsx(datos: bytes) -> list[list[str]]:
+def _hojas_xlsx(datos: bytes) -> list[tuple[str, list[list[str]]]]:
+    """Las hojas de un xlsx, cada una con su nombre y sus celdas como texto."""
     # Un xlsx es un ZIP. Antes de dárselo a openpyxl se mira cuánto ocupa
     # descomprimido: un archivo de pocos KB puede declarar varios GB adentro.
     try:
@@ -283,7 +291,7 @@ def _celdas_xlsx(datos: bytes) -> list[list[str]]:
         libro = load_workbook(io.BytesIO(datos), read_only=True, data_only=True)
     except Exception:  # noqa: BLE001 (openpyxl levanta de todo ante un xlsx roto)
         raise ArchivoInvalido(T("imp.no_se_lee")) from None
-    mejor: list[list[str]] = []
+    hojas: list[tuple[str, list[list[str]]]] = []
     try:
         for hoja in libro.worksheets:
             filas = []
@@ -291,12 +299,19 @@ def _celdas_xlsx(datos: bytes) -> list[list[str]]:
                 filas.append(["" if c is None else str(c).strip() for c in fila[:MAX_COLUMNAS]])
                 if len(filas) > MAX_FILAS:
                     break
-            # La hoja con más celdas escritas es la de los datos: los exports
-            # traen a veces una primera hoja de instrucciones.
-            if sum(1 for f in filas for c in f if c) > sum(1 for f in mejor for c in f if c):
-                mejor = filas
+            hojas.append((hoja.title, filas))
     finally:
         libro.close()
+    return hojas
+
+
+def _celdas_xlsx(datos: bytes) -> list[list[str]]:
+    mejor: list[list[str]] = []
+    for _nombre, filas in _hojas_xlsx(datos):
+        # La hoja con más celdas escritas es la de los datos: los exports
+        # traen a veces una primera hoja de instrucciones.
+        if sum(1 for f in filas for c in f if c) > sum(1 for f in mejor for c in f if c):
+            mejor = filas
     return mejor
 
 
@@ -319,6 +334,40 @@ def _segundos(v) -> int:
     return int(round(n / 1000 if n > 86_400 else n))
 
 
+def es_xlsx(datos: bytes, nombre="") -> bool:
+    """Si el archivo subido es un xlsx (si no, se lee como CSV).
+
+    Antes de contestar controla lo que vale para cualquier planilla que llega
+    de afuera: el tope de tamaño, que no esté vacía, y que no sea uno de los
+    formatos que no se leen. Lo que no pasa levanta `ArchivoInvalido`.
+    """
+    if len(datos) > MAX_BYTES:
+        raise ArchivoInvalido(T("imp.muy_grande"))
+    if not datos.strip():
+        raise ArchivoInvalido(T("imp.vacio"))
+    xlsx = datos[:4] == b"PK\x03\x04"
+    if not xlsx and (nombre or "").lower().endswith((".xls", ".ods", ".numbers")):
+        raise ArchivoInvalido(T("imp.formato_no_soportado"))
+    return xlsx
+
+
+def fila_de_encabezado(
+    celdas: list[list[str]], reconocer=_columna_por_encabezado
+) -> tuple[int, dict[Any, Any]]:
+    """Cuál de las primeras filas es el encabezado: (índice, lo que reconoció).
+
+    Es la que más columnas conocidas nombra, según `reconocer(fila)`, que
+    devuelve un diccionario con una entrada por columna reconocida. Si ninguna
+    nombra nada, (-1, {}): no hay encabezado a la vista.
+    """
+    mejor_i, mejor_cols = -1, {}
+    for i, fila in enumerate(celdas[:FILAS_DE_ENCABEZADO]):
+        cols = reconocer(fila)
+        if len(cols) > len(mejor_cols):
+            mejor_i, mejor_cols = i, cols
+    return mejor_i, mejor_cols
+
+
 def leer(datos: bytes, nombre="") -> tuple[list[FilaImportada], dict[str, str]]:
     """Lee una planilla de códigos: (filas, columnas reconocidas).
 
@@ -327,14 +376,7 @@ def leer(datos: bytes, nombre="") -> tuple[list[FilaImportada], dict[str, str]]:
     importa tiene que poder ver que «Título» se leyó como el tema y no como el
     disco. Levanta `ArchivoInvalido` si no hay ninguna columna de códigos.
     """
-    if len(datos) > MAX_BYTES:
-        raise ArchivoInvalido(T("imp.muy_grande"))
-    if not datos.strip():
-        raise ArchivoInvalido(T("imp.vacio"))
-    es_xlsx = datos[:4] == b"PK\x03\x04"
-    if not es_xlsx and (nombre or "").lower().endswith((".xls", ".ods", ".numbers")):
-        raise ArchivoInvalido(T("imp.formato_no_soportado"))
-    crudas = _celdas_xlsx(datos) if es_xlsx else _celdas_csv(datos)
+    crudas = _celdas_xlsx(datos) if es_xlsx(datos, nombre) else _celdas_csv(datos)
     # Con su número de fila en el archivo, que es el que después se muestra:
     # sacar las filas vacías no puede correr la cuenta.
     numeradas = [(n, f) for n, f in enumerate(crudas, 1) if any(c for c in f)]
@@ -344,11 +386,7 @@ def leer(datos: bytes, nombre="") -> tuple[list[FilaImportada], dict[str, str]]:
 
     # El encabezado es la fila, de las primeras, que más columnas conocidas
     # nombra. Si ninguna nombra nada, no hay encabezado y se mira el contenido.
-    mejor_i, mejor_cols = -1, {}
-    for i, fila in enumerate(celdas[:FILAS_DE_ENCABEZADO]):
-        cols = _columna_por_encabezado(fila)
-        if len(cols) > len(mejor_cols):
-            mejor_i, mejor_cols = i, cols
+    mejor_i, mejor_cols = fila_de_encabezado(celdas)
     cuerpo = celdas[mejor_i + 1 :] if mejor_i >= 0 else celdas
     encabezados = celdas[mejor_i] if mejor_i >= 0 else []
     cols = _columnas_por_contenido(cuerpo, mejor_cols)

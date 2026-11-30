@@ -38,7 +38,15 @@ from datetime import date
 from typing import Any, cast
 
 from . import evidencia
-from .contratos import CandidatoISRC, Comparacion, Producto, ReleaseComparado, Track
+from .contratos import (
+    CandidatoISRC,
+    Comparacion,
+    EntradaMapeo,
+    MapeoGuardado,
+    Producto,
+    ReleaseComparado,
+    Track,
+)
 from .i18n import T
 from .productos import SIN_ALBUM, SIN_DATOS, asignar_carpetas
 from .relevar_core import album_coincide
@@ -132,8 +140,13 @@ def _anio(v) -> int | str:
     return v if isinstance(v, int) and not isinstance(v, bool) and 1800 <= v <= 2200 else ""
 
 
-def volcar(productos: list[Producto], artista, diag=None) -> bytes:
-    """El relevamiento como JSON, para guardar adentro del paquete."""
+def volcar(productos: list[Producto], artista, diag=None, plantilla: MapeoGuardado | None = None) -> bytes:
+    """El relevamiento como JSON, para guardar adentro del paquete.
+
+    `plantilla` es el mapeo que el usuario eligió para la planilla de su
+    distribuidora nueva (ver `plantilla.py`): qué dato va en cada columna, por
+    encabezado. Va para no rehacerlo al reabrir. La planilla misma no viaja.
+    """
 
     def de(origen: Any, campos: dict[str, type]) -> dict[str, Any]:
         return {k: origen[k] for k in campos if k in origen and origen[k] not in (None, "")}
@@ -178,7 +191,7 @@ def volcar(productos: list[Producto], artista, diag=None) -> bytes:
                 tema["isrc_previo"] = dict(t.get("isrc_previo") or {})
             prod["tracks"].append(tema)
         salida.append(prod)
-    datos = {
+    datos: dict[str, Any] = {
         "formato": FORMATO,
         "version": VERSION_FORMATO,
         "app": VERSION,
@@ -193,6 +206,11 @@ def volcar(productos: list[Producto], artista, diag=None) -> bytes:
         },
         "productos": salida,
     }
+    if plantilla and plantilla["mapeo"]:
+        datos["plantilla"] = {
+            "nombre": plantilla["nombre"],
+            "mapeo": [{"encabezado": e["encabezado"], "dato": e["dato"]} for e in plantilla["mapeo"]],
+        }
     return json.dumps(datos, ensure_ascii=False, indent=1).encode("utf-8")
 
 
@@ -447,6 +465,30 @@ def _producto_de(crudo: Any, n: int, artista: str) -> Producto | None:
     return p
 
 
+MAX_COLUMNAS_PLANTILLA = 120
+
+
+def _mapeo_de(crudo: Any) -> MapeoGuardado | None:
+    """El mapeo de la plantilla que trae el archivo, con su forma y sus topes.
+
+    Acá se cuida la forma (textos, cortos, y no más columnas de las que la
+    app lee de una planilla). Que cada dato sea uno que la app conoce lo mira
+    `plantilla.mapeo_conocido`, que es quien sabe cuáles son.
+    """
+    if not isinstance(crudo, dict) or not isinstance(crudo.get("mapeo"), list):
+        return None
+    entradas: list[EntradaMapeo] = []
+    for e in crudo["mapeo"][:MAX_COLUMNAS_PLANTILLA]:
+        if not isinstance(e, dict):
+            continue
+        encabezado = _texto(e.get("encabezado"), 200).strip()
+        if encabezado:
+            entradas.append({"encabezado": encabezado, "dato": _texto(e.get("dato"), 60)})
+    if not entradas:
+        return None
+    return {"nombre": _texto(crudo.get("nombre"), 200), "mapeo": entradas}
+
+
 def _json_del_archivo(datos: bytes) -> Any:
     """El JSON del relevamiento: el archivo mismo, o el que trae el paquete."""
     if len(datos) > MAX_BYTES:
@@ -509,6 +551,9 @@ def abrir(datos: bytes) -> tuple[list[Producto], str, dict[str, Any]]:
         "canal": _texto(canal.get("canal"), 300),
         "via": _texto(canal.get("via"), 20),
         "temas": _entero(canal.get("temas")),
+        # El mapeo de la plantilla de la distribuidora nueva, si se había
+        # elegido uno: None si no, o si lo que hay no tiene la forma.
+        "plantilla": _mapeo_de(raiz.get("plantilla")),
     }
     return productos, artista, info
 

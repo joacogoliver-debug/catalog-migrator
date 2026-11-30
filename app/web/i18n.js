@@ -952,6 +952,110 @@ const TEXTOS = {
     en: 'The file is over 5 MB. If it is a package ZIP, unzip it and pick the survey file inside.',
   },
 
+  /* ---- la planilla de carga de la distribuidora nueva ---- */
+  'herr.plantilla': { es: 'Llenar la plantilla de tu distribuidora nueva', en: 'Fill in your new distributor\'s template' },
+  'pla.muy_grande': {
+    es: 'El archivo pesa más de 5 MB: no parece una plantilla vacía. Elegí la planilla tal como te la dio la distribuidora.',
+    en: 'The file is over 5 MB: it does not look like an empty template. Pick the sheet as the distributor gave it to you.',
+  },
+  'pla.sin_nombre': { es: 'la plantilla', en: 'the template' },
+  'pla.titulo': { es: 'Qué va en cada columna de {archivo}', en: 'What goes in each column of {archivo}' },
+  'pla.bajada': {
+    es: 'Elegí a qué dato del catálogo corresponde cada columna. La app propone sólo las que reconoce con seguridad; las demás quedan para que las elijas. Una columna sin dato va marcada <<COMPLETAR>> en todas las filas, nunca vacía. La hoja de ingesta de siempre se sigue generando igual.',
+    en: 'Pick which catalog field each column takes. The app only suggests the ones it recognizes for certain; the rest are yours to choose. A column with no field is marked <<COMPLETAR>> in every row, never left empty. The usual ingestion sheet is still generated as always.',
+  },
+  'pla.leida': {
+    es: 'Encabezados en la fila {fila}. {columnas} columnas, {con} con dato.',
+    en: 'Headers in row {fila}. {columnas} columns, {con} with a field.',
+  },
+  'pla.leida_hoja': {
+    es: 'Hoja «{hoja}», encabezados en la fila {fila}. {columnas} columnas, {con} con dato.',
+    en: 'Sheet “{hoja}”, headers in row {fila}. {columnas} columns, {con} with a field.',
+  },
+  'pla.col_plantilla': { es: 'Columna de la plantilla', en: 'Template column' },
+  'pla.col_dato': { es: 'Dato del catálogo', en: 'Catalog field' },
+  'pla.col_muestra': { es: 'Qué lleva en el primer tema ({tema})', en: 'What it gets for the first track ({tema})' },
+  'pla.no_la_tengo': { es: 'No la tengo: va <<COMPLETAR>>', en: 'I do not have it: goes as <<COMPLETAR>>' },
+  'pla.aria_dato': { es: 'Dato para la columna {columna}', en: 'Field for the {columna} column' },
+  'pla.puede_ser': { es: 'Puede ser {datos}: elegí cuál.', en: 'Could be {datos}: pick one.' },
+  'pla.puede_ser_uno': {
+    es: 'Parece {datos}, pero no es seguro: elegilo si lo es.',
+    en: 'Looks like {datos}, but it is not certain: pick it if it is.',
+  },
+  'pla.guardado': { es: 'Como lo habías elegido.', en: 'As you had chosen it.' },
+  'pla.va_marcada': { es: 'Toda la columna va marcada.', en: 'The whole column goes marked.' },
+  'pla.sin_valor': { es: 'La app no lo tiene para este tema.', en: 'The app does not have it for this track.' },
+  'pla.vacio': { es: 'Vacío en este tema: no hay otros artistas.', en: 'Empty for this track: no other artists.' },
+  'pla.al_armar': { es: 'Se sabe recién al armar el paquete.', en: 'Only known when the package is built.' },
+  'pla.lista': {
+    es: 'La plantilla admite: {valores}. La app no traduce sus valores a esa lista.',
+    en: 'The template accepts: {valores}. The app does not translate its values into that list.',
+  },
+  'pla.lista_sin_leer': {
+    es: 'La plantilla limita esta columna a una lista de valores. La app no traduce los suyos.',
+    en: 'The template restricts this column to a list of values. The app does not translate its own.',
+  },
+  'pla.vocabulario': {
+    es: 'Los valores van como los tiene la app, sin traducirlos a las palabras de la plantilla: el tipo de release como single, ep o album; las fechas como AAAA-MM-DD; la duración como m:ss; el resto, tal como lo cargaste. Revisalos en el archivo lleno: {columnas}.',
+    en: 'Values go as the app has them, not translated into the template\'s words: release type as single, ep or album; dates as YYYY-MM-DD; length as m:ss; the rest, as you entered it. Check them in the filled-in file: {columnas}.',
+  },
+  'pla.filas_debajo': {
+    es: 'La plantilla trae {n} filas debajo de los encabezados (ejemplos o aclaraciones). Se dejan como están y el catálogo va a continuación: si son ejemplos, borralos del archivo lleno.',
+    en: 'The template has {n} rows below the headers (examples or notes). They are left as they are and the catalog goes after them: if they are examples, delete them from the filled-in file.',
+  },
+  'pla.filas_debajo_uno': {
+    es: 'La plantilla trae {n} fila debajo de los encabezados (un ejemplo o una aclaración). Se deja como está y el catálogo va a continuación: si es un ejemplo, borralo del archivo lleno.',
+    en: 'The template has {n} row below the headers (an example or a note). It is left as it is and the catalog goes after it: if it is an example, delete it from the filled-in file.',
+  },
+  'pla.pierde_listas': {
+    es: 'La plantilla trae listas desplegables en un formato que no se puede volver a escribir: el archivo lleno no las va a tener.',
+    en: 'The template has drop-down lists in a format that cannot be written back: the filled-in file will not have them.',
+  },
+  'pla.pierde_formato': {
+    es: 'Parte del formato de la plantilla no se puede conservar al escribirla. Las columnas y su orden, sí.',
+    en: 'Some of the template\'s formatting cannot be kept when writing it. The columns and their order are.',
+  },
+  'pla.otra_fila': { es: '¿No son ésos los encabezados?', en: 'Not the right headers?' },
+  'pla.otra_fila_detalle': {
+    es: 'Decile a la app en qué fila están los nombres de las columnas.',
+    en: 'Tell the app which row holds the column names.',
+  },
+  'pla.hoja': { es: 'Hoja', en: 'Sheet' },
+  'pla.fila': { es: 'Fila de los encabezados', en: 'Header row' },
+  'pla.releer': { es: 'Leer de nuevo', en: 'Read again' },
+  'pla.aplicar': { es: 'Usar este mapeo', en: 'Use this mapping' },
+  'pla.hecho': {
+    es: 'La plantilla quedó elegida: el paquete la trae llena, con una fila por tema, además de la hoja de ingesta.',
+    en: 'The template is set: the package brings it filled in, one row per track, alongside the ingestion sheet.',
+  },
+  'pla.elegida': {
+    es: 'Plantilla {archivo}: {con} de {total} columnas con dato. Va llena en el paquete, además de la hoja de ingesta.',
+    en: 'Template {archivo}: {con} of {total} columns with a field. It goes filled in with the package, alongside the ingestion sheet.',
+  },
+  'pla.sin_dato': {
+    es: 'Sin dato, marcadas <<COMPLETAR>>: {columnas}.',
+    en: 'No field, marked <<COMPLETAR>>: {columnas}.',
+  },
+  'pla.fuera_de_lista': {
+    es: '«{columna}» lleva valores que la lista de la plantilla no admite ({valores}). Van como los tiene la app: cambialos en el archivo lleno.',
+    en: '“{columna}” carries values the template\'s list does not accept ({valores}). They go as the app has them: change them in the filled-in file.',
+  },
+  'pla.cambiar': { es: 'Cambiar el mapeo', en: 'Change the mapping' },
+  'pla.quitar': { es: 'Quitar la plantilla', en: 'Remove the template' },
+  'pla.quitada': { es: 'La plantilla ya no va en el paquete.', en: 'The template no longer goes in the package.' },
+  'pla.recordada': {
+    es: 'Este relevamiento se guardó con el mapeo de «{archivo}». Elegí esa plantilla de nuevo y vuelve como lo habías dejado.',
+    en: 'This survey was saved with the mapping for “{archivo}”. Pick that template again and it comes back as you left it.',
+  },
+  'paso3.con_plantilla': {
+    es: 'Suma la plantilla de tu distribuidora nueva, llena ({archivo}).',
+    en: 'Adds your new distributor\'s template, filled in ({archivo}).',
+  },
+  'paso4.con_plantilla': {
+    es: 'El paquete trae la plantilla de tu distribuidora nueva, llena: {archivo}. Lo marcado <<COMPLETAR>> hay que reemplazarlo antes de cargarla.',
+    en: 'The package includes your new distributor\'s template, filled in: {archivo}. Whatever is marked <<COMPLETAR>> has to be replaced before loading it.',
+  },
+
   /* ---- importar la planilla de la distribuidora ---- */
   'imp.titulo': { es: 'Lo que trae {archivo}', en: 'What {archivo} brings' },
   'imp.leido': {

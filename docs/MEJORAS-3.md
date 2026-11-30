@@ -67,7 +67,10 @@ Línea de base medida con él:
 
 | C10 | **El ISRC de cada tema es el de su release** (`completitud.alinear_con_el_release`) | El hallazgo más serio del ciclo, y salió de medir un segundo catálogo. Un disco estaba dos veces en Deezer, entregado por dos sellos con códigos distintos; el cruce elegía bien cuál era el del canal y le dejaba a sus temas el ISRC del otro. **43 temas de 268** salían con el UPC de un release y el ISRC de otro. Ahora toman el del tracklist de su release, el otro queda anotado y la validación lo dice. Sobre el primer catálogo no cambia nada (no tenía ningún caso). |
 
+| C11 | **La planilla de la distribuidora nueva** (`plantilla.py`) | El usuario elige la plantilla vacía de su distribuidora (xlsx o CSV), la app propone qué dato va en cada columna y el paquete la trae llena, además de la hoja de ingesta. Ida y vuelta probado con encabezados en castellano y en inglés, en los dos formatos: mismas columnas, mismo orden, una fila por tema, y lo de arriba intacto. Probado en la app corriendo con una plantilla armada a mano; **no con la plantilla real de ninguna distribuidora**. |
+
 Al cerrar: 1.173 tests de Python y 53 de la interfaz, ruff y pyright en cero.
+Con C11, que entró después: 1.284 y 62.
 
 **Un segundo catálogo, para no ajustar la regla mirando uno solo.** Se grabó
 además el de un artista regional (268 temas, 707 unidades): 43 s en vivo, 357
@@ -133,15 +136,75 @@ que después del relevamiento ya no están; recalcularlo sin ellos bajaba a
 «inferido» un UPC confirmado. Se encontró con un test, antes de llegar a la
 interfaz.
 
+**La plantilla se llena con las columnas de la hoja de ingesta, y con nada
+más.** Un «dato» es el nombre de una columna de `paquete.COLUMNAS_INGESTA`, y
+el valor sale de `paquete.filas_ingesta`. No hay un segundo cálculo del sello,
+de la fecha o del artista: si lo hubiera, la plantilla y la hoja podrían decir
+cosas distintas, y un test compara las dos columna por columna. El costo es que
+una plantilla que pide algo que la hoja no tiene partido (el año solo, la
+versión aparte del título) lo lleva en `<<COMPLETAR>>`.
+
+**Lo dudoso no se mapea, ni siquiera por descarte.** «Title» puede ser el del
+tema o el del release. Con una columna «Album Title» al lado, lo razonable es
+que sea el del tema, y se pensó en proponerlo. No se hizo: una columna mal
+mapeada sale llena y nadie la mira; una sin mapear sale marcada y se ve. Lo que
+sí se hace es ofrecer los candidatos primero y decirlo. Lo mismo cuando dos
+columnas reclaman el mismo dato («UPC» y «EAN»): no se le pone a ninguna.
+
+**Los valores no se traducen.** La plantilla puede pedir «Album» donde la app
+tiene `album`, «Yes» donde el usuario escribió «sí», o las fechas en otro
+orden. Traducir eso es adivinar el vocabulario de cada distribuidora, que es
+inventar metadata con otro nombre. Va lo que hay, y se dice en tres lugares:
+en el panel, en el LEEME del paquete y en el README. Cuando la plantilla trae
+una lista desplegable se leen sus valores (los escritos en la regla, o los de
+un rango de otra hoja; un nombre definido no se resuelve, porque no se evalúa
+nada) y se avisa qué valores de la app quedaron afuera, sin tocarlos.
+
+**Lo que la plantilla traía no se borra.** Las filas debajo del encabezado
+pueden ser ejemplos o pueden ser una segunda fila de aclaraciones, y la app no
+tiene cómo saberlo. Se dejan, el catálogo va a continuación, y se avisa
+cuántas son.
+
+**El xlsx se abre entero y se vuelve a guardar.** Es la única forma de
+devolver el mismo archivo, con su formato, sus anchos, sus otras hojas y sus
+listas. Tiene dos costos, los dos dichos: openpyxl no conserva imágenes ni
+macros (un libro con macros se rechaza al subirlo, con ese mensaje, en vez de
+entregarlo roto), y abrirlo entero pide más memoria que leerlo en modo de sólo
+lectura, así que el tope de lo descomprimido es 16 MB y no los 80 de la
+planilla de códigos. Las fórmulas de la plantilla quedan como fórmulas; lo que
+escribe la app es siempre texto, con la misma defensa contra fórmulas que la
+hoja de ingesta.
+
+**La plantilla es de la distribuidora, no del catálogo.** Relevar otro artista
+no la saca: quien migra tres catálogos a la misma distribuidora la elige una
+vez. Lo que viaja en el relevamiento guardado es el mapeo, por encabezado y no
+por posición; el archivo de la plantilla no viaja, y hay que volver a
+elegirlo.
+
+**`paquete.py` no depende de `plantilla.py`.** La llena `migrar_core` y el
+paquete recibe el archivo ya armado. Al revés había un ciclo de imports
+(`plantilla` necesita `filas_ingesta`), que pyright prohíbe.
+
 ## Lo que queda
 
 - **MusicBrainz como segunda fuente.** Se puede listar un artista con sus ISRC
   en pocos pedidos (`/ws/2/recording?artist=…&inc=isrcs`). Falta medir la
   cobertura en catálogos de la región antes de sumarlo: si es baja, es un paso
   lento que no confirma nada.
-- **Plantillas de hoja de ingesta por distribuidora.** Que el usuario suba la
-  planilla que pide su distribuidora nueva y la app la llene. Es la respuesta
-  de fondo a «¿funciona con mi distribuidora?».
+- **Probar la plantilla real de una distribuidora.** C11 se probó con
+  plantillas armadas a mano. Las de verdad pueden traer lo que acá no se
+  previó: dos filas de encabezado, hojas protegidas, tablas de Excel con su
+  rango (hoy las filas nuevas quedan fuera del rango de la tabla), o las
+  listas en el formato extendido que openpyxl descarta al guardar (se avisa,
+  no se arregla).
+- **Plantillas de dos hojas.** Una fila por release en una hoja y una por tema
+  en otra. Hoy se llena una sola hoja, con una fila por tema.
+- **Un vocabulario por columna, elegido por el usuario.** Que quien sabe que
+  su distribuidora pide «Album» pueda decir «`album` va como Album» una vez,
+  en vez de corregirlo en el archivo. No es traducir a ojo: es el usuario
+  cargando la equivalencia, y debería viajar en el relevamiento como el mapeo.
+- **Columnas que la hoja de ingesta no tiene partidas**: el año solo, la
+  versión aparte del título, el artista invitado separado del principal.
 - **Editar más que códigos.** El título, la fecha, el sello y el orden siguen
   siendo de sólo lectura.
 - **Guardar el relevamiento sin armar el paquete.** Hoy lo cargado a mano

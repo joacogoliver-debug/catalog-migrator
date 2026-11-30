@@ -64,6 +64,20 @@ Lo que cambió en cada versión publicada. Los números siguen
   release por release, si ya está en la distribuidora nueva con su mismo UPC y
   sus mismos ISRC, si sigue en las dos, si no se migró, si no aparece, o si
   cambió de código.
+- **Llenar la planilla de tu distribuidora nueva.** Cada distribuidora pide su
+  propia planilla de carga, y pasar la hoja de ingesta a esas columnas era
+  copiar y pegar una por una. Ahora elegís esa planilla vacía (xlsx o CSV, con
+  las instrucciones que traiga arriba), la app propone a qué dato del catálogo
+  corresponde cada columna y el paquete la trae llena: las mismas columnas, en
+  el mismo orden, una fila por tema. Sólo se propone lo que se reconoce con
+  seguridad, en castellano o en inglés; un «Título» o un «Artist» a secas
+  quedan para que los elijas, con los candidatos a la vista y lo que llevaría
+  el primer tema al lado. Lo que la app no tiene va marcado `<<COMPLETAR>>`,
+  nunca vacío. La hoja de ingesta de siempre se sigue generando igual, y las
+  dos dicen lo mismo. Los valores no se traducen a las palabras de la
+  plantilla (`album` no pasa a «Album»): se avisa, y cuando la plantilla
+  declara qué valores admite una columna, se muestra cuáles quedaron afuera.
+  El mapeo viaja en el relevamiento guardado, para no rehacerlo al reabrirlo.
 
 ### Mejorado
 - **El detalle de un producto ya no se pliega y se vuelve a abrir con cada
@@ -105,6 +119,20 @@ Lo que cambió en cada versión publicada. Los números siguen
   traen se ejecuta, se usa como ruta ni entra sin escapar.
 - `docs/MEJORAS-3.md` deja el registro del ciclo: qué se midió, qué se decidió
   y qué queda.
+- Un módulo más en el motor, `plantilla`, que tampoco toca la red. Reusa de
+  `importar` la lectura de archivos y el reconocimiento de encabezados (de ahí
+  salieron como funciones `es_xlsx`, `fila_de_encabezado`, `_hojas_xlsx`,
+  `_texto_de_csv` y `_separador_csv`, sin cambiar lo que hacen) y toma los
+  valores de `paquete.filas_ingesta`. Tres rutas nuevas (`/api/plantilla`,
+  `/api/plantilla/aplicar` y `/api/plantilla/quitar`), detrás de las mismas
+  tres defensas.
+- 111 tests más de Python y 9 de la interfaz, entre ellos el ida y vuelta de
+  una plantilla con encabezados en castellano y en inglés, en xlsx y en CSV. La
+  plantilla es otro dato de afuera: hay tests de que su nombre nunca es una
+  ruta, de que un título que parece fórmula no llega vivo al archivo lleno y
+  de que nada de lo que trae entra sin escapar. Dos reglas nuevas en los tests
+  de propiedades encontraron un título hecho sólo de espacios que salía como
+  celda vacía en vez de marcada.
 
 ## [1.3.5] — 2026-11-24
 

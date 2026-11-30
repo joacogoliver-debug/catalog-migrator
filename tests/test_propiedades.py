@@ -40,10 +40,12 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from conftest import _producto, _track
+
 from migrador import ediciones as ED
 from migrador import importar as IM
 from migrador import instantanea as INS
 from migrador import paquete as PQ
+from migrador import plantilla as PL
 from migrador import productos as P
 from migrador import relevar_core as R
 from migrador import texto as TX
@@ -282,6 +284,59 @@ def test_de_cualquier_planilla_salen_solo_codigos_validos(filas, separador):
         assert not f["isrc"] or V.RE_ISRC.fullmatch(f["isrc"])
         assert not f["upc"] or V.upc_valido(f["upc"])[0]
         assert f["duracion_s"] >= 0 and f["numero"] >= 0
+
+
+@LENTO
+@given(st.binary(max_size=3000))
+def test_cualquier_archivo_o_es_una_plantilla_o_se_rechaza_con_un_mensaje(datos):
+    """Lo mismo para la planilla de la distribuidora nueva: bytes cualesquiera
+    dan una plantilla con su fila de encabezados, o `ArchivoInvalido`."""
+    try:
+        leida = PL.leer(datos, "x.csv")
+    except IM.ArchivoInvalido:
+        return
+    assert leida["columnas"] and 1 <= leida["fila"] <= leida["ultima"]
+    assert all(c["encabezado"].strip() and c["dato"] in ("", *PL.DATOS) for c in leida["columnas"])
+
+
+@LENTO
+@given(
+    st.lists(st.lists(celdas, min_size=1, max_size=7), min_size=1, max_size=12),
+    st.sampled_from([",", ";", "\t"]),
+    st.lists(st.sampled_from(["", *PL.DATOS]), min_size=7, max_size=7),
+    textos,
+)
+def test_una_plantilla_llena_conserva_lo_que_traia_y_no_deja_celdas_vacias(filas, separador, datos, titulo):
+    """Para cualquier plantilla y cualquier mapeo: lo que el archivo traía
+    vuelve a salir igual, debajo va una fila por tema con una celda por
+    columna, y ninguna queda vacía salvo «Additional Artists»."""
+    texto = "\n".join(separador.join(c.replace(separador, " ").replace("\n", " ") for c in f) for f in filas)
+    original = texto.encode("utf-8")
+    try:
+        leida = PL.leer(original, "x.csv")
+    except IM.ArchivoInvalido:
+        return
+    mapeo = datos[: len(leida["columnas"])]
+    tema = _track(track=titulo, isrc="ARAAA2000001")
+    productos = [_producto(title=titulo or "Disco", tracks=[tema, _track(track="Otro")])]
+    lleno = PL.llenar(
+        {"nombre": "x.csv", "datos": original, "leida": leida, "mapeo": mapeo}, productos, "Fulano"
+    )
+
+    antes, despues = IM._celdas_csv(original), IM._celdas_csv(lleno)
+    arriba = leida["ultima"]
+    assert [f if any(f) else [] for f in despues[:arriba]] == [f if any(f) else [] for f in antes[:arriba]]
+    cuerpo = despues[arriba:]
+    assert len(cuerpo) == 2, "una fila por tema"
+    indices = [c["indice"] for c in leida["columnas"]]
+    for fila in cuerpo:
+        assert len(fila) == leida["ancho"]
+        for indice, dato in zip(indices, mapeo, strict=True):
+            assert fila[indice] or dato == "Additional Artists", f"«{dato}» salió vacío"
+            assert dato or fila[indice] == PQ.MARCA_COMPLETAR
+        assert not [c for n, c in enumerate(fila) if n not in indices and c], (
+            "no se escribe fuera de las columnas"
+        )
 
 
 @st.composite
