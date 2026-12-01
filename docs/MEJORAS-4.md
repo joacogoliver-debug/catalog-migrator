@@ -82,10 +82,30 @@ avisa.
 **«Sin guardar» es un sí o un no, no una cuenta.** Aplicar una planilla son
 cincuenta códigos y un cambio; un número ahí no dice nada cierto.
 
+## Cómo quedó `main`
+
+Los ciclos 3 y 4 entraron a `main` por avance rápido (PR 8 y 9). Las
+plantillas de la distribuidora nueva (`plantilla.py`, C11 de `MEJORAS-3.md`)
+se hicieron en una sesión aparte, sobre el ciclo 3, y entraron después (PR
+10): chocaban con el ciclo 4 en catorce lugares, todos agregados en el mismo
+sitio, y se conservaron los dos lados. Con todo junto: 1.397 tests de Python y
+76 de la interfaz, ruff y pyright en cero.
+
+Ya juntas, las plantillas se probaron en la app corriendo con el catálogo
+grabado de 268 temas y una plantilla CSV armada a mano, con un título y un
+renglón vacío arriba de los encabezados: encontró la fila, propuso las
+columnas seguras, dejó sin elegir las que pueden ser dos cosas («Artist»,
+«Title», «Language») y la que no conoce, y el paquete trajo la plantilla llena
+con las mismas 101 filas que la hoja de ingesta y lo de arriba intacto.
+
 ## Lo que queda
 
-- **Plantillas de hoja de ingesta por distribuidora**: va en otra sesión, que
-  parte de `main` y va a tener que sumar las columnas de evidencia.
-- Lo que no se pudo verificar acá sigue igual: el selector de archivos con un
-  clic humano en la ventana nativa, y la comparación contra una migración de
-  verdad.
+- **Probar con la plantilla real de una distribuidora.** Todas las que se
+  usaron están armadas a mano.
+- **Lo que pide un clic humano en la ventana nativa**: el selector de
+  archivos, «Mostrar en la carpeta» y la pregunta de «cambios sin guardar» al
+  cerrar. Se probaron entregándole el archivo a la interfaz por código y con
+  tests del manejador, no con la ventana.
+- **La comparación contra una migración de verdad.** El «antes» se armó a
+  mano sobre el catálogo grabado.
+- **Publicar.** La versión sigue en 1.3.5 y todo está bajo «Sin publicar».
