@@ -9,11 +9,11 @@
 
    Dos familias, no tres:
 
-     Public Sans  interfaz, cuerpo y titulares. Un grotesco neutro con
-                  suficiente carácter para sostener un título de 44 px en peso
-                  300, que es como se usa acá.
-     DM Mono      ISRC, UPC, años, duraciones y las etiquetas de sección. Todo
-                  lo que se cuenta o se compara en columna.
+     Public Sans  interfaz, cuerpo, rótulos, titulares y numerales. En 800
+                  y apretada es la letra de la ficha (títulos de 56 px y los
+                  numerales de las lecturas); en 400 a 600, la interfaz.
+     DM Mono      ISRC, UPC, años y duraciones: los códigos y datos que se
+                  comparan de un renglón al otro. Nada más.
 
    Las dos son SIL Open Font License 1.1. El texto completo está en
    build/terceros/PUBLICSANS-LICENCIA.txt y build/terceros/DMMONO-LICENCIA.txt.

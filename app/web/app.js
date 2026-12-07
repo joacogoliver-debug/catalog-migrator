@@ -101,6 +101,9 @@ const TRAZOS = {
   llave: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3"/>',
   sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
   luna: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+  arriba: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+  abajo: '<path d="M12 5v14M19 12l-7 7-7-7"/>',
+  derecha: '<path d="M5 12h14M13 5l7 7-7 7"/>',
 };
 
 /** Un icono. `clase` permite pedir la variante chica. */
@@ -551,7 +554,7 @@ function mostrarFatal(e) {
 
 function vistaFatal() {
   return `<div class="card">
-    <div class="card-head">
+    <div class="card-head ficha">
       <h2>${esc(T('fatal.titulo'))}</h2>
       <p>${esc(T('fatal.detalle'))}</p>
     </div>
@@ -565,13 +568,15 @@ function vistaFatal() {
 /* Esqueleto con la forma del contenido que viene, en vez de un spinner
    centrado (§7). */
 function vistaEsqueleto() {
-  return `<div class="card card-hero" aria-busy="true">
-    <div class="esqueleto esq-titulo"></div>
-    <div class="esqueleto esq-linea"></div>
-    <div class="esqueleto esq-linea-corta"></div>
-    <div class="esqueleto esq-etiqueta"></div>
-    <div class="esqueleto esq-campo"></div>
-    <div class="esqueleto esq-boton"></div>
+  return `<div class="card" aria-busy="true">
+    <div class="esqueleto esq-ficha"></div>
+    <div class="card-hero">
+      <div class="esqueleto esq-etiqueta"></div>
+      <div class="esqueleto esq-campo"></div>
+      <div class="esqueleto esq-linea"></div>
+      <div class="esqueleto esq-linea-corta"></div>
+      <div class="esqueleto esq-boton"></div>
+    </div>
   </div>`;
 }
 
@@ -597,7 +602,7 @@ function textoTerminos() {
 function vistaTerminos(primeraVez) {
   if (primeraVez) {
     return `<div class="card doc fade">
-      <div class="doc-head"><h2>${esc(T('terminos.titulo'))}</h2></div>
+      <div class="doc-head ficha"><h2>${esc(T('terminos.titulo'))}</h2></div>
       <p class="muted mb-5">${esc(T('terminos.bajada'))}</p>
       ${textoTerminos()}
       <div class="row mt-6">
@@ -608,7 +613,7 @@ function vistaTerminos(primeraVez) {
   }
 
   return `<div class="card doc fade">
-    <div class="doc-head">
+    <div class="doc-head ficha">
       <h2>${esc(T('terminos.titulo'))}</h2>
       <button class="btn btn-secondary btn-sm a-la-derecha" data-accion="cerrar-vista">${esc(T('comun.volver'))}</button>
     </div>
@@ -625,11 +630,12 @@ function vistaClave() {
   const puedeVolver = !!(S.config && S.config.tiene_clave);
 
   return `
-  <div class="card card-hero fade">
-    <div class="card-head">
+  <div class="card fade">
+    <div class="card-head ficha">
       <h1>${esc(T(puedeVolver ? 'clave.titulo_propia' : 'clave.titulo'))}</h1>
       <p>${esc(T(puedeVolver ? 'clave.bajada_propia' : 'clave.bajada'))}</p>
     </div>
+    <div class="card-hero">
 
     ${alerta('', 'llave', `
       <strong>${esc(T('clave.como_titulo'))}</strong>
@@ -655,6 +661,7 @@ function vistaClave() {
     <div class="row mt-5">
       <button class="btn btn-primary" data-accion="guardar-clave">${esc(T('clave.guardar'))}</button>
       ${puedeVolver ? `<button class="btn btn-secondary" data-accion="cerrar-vista">${esc(T('comun.cancelar'))}</button>` : ''}
+    </div>
     </div>
   </div>`;
 }
@@ -689,55 +696,69 @@ function avisoClaveIncluida() {
 
 function vistaPaso1() {
   const corriendo = S.ocupado;
+  // La ficha es la etiqueta de la primera pantalla: la pregunta a la izquierda
+  // y, a la derecha, lo que hace falta para contestarla. Lo demás (el consejo
+  // del Topic, la clave compartida, abrir un relevamiento guardado) va debajo,
+  // sobre el mostrador.
   return `
-  <div class="card card-hero fade">
-    <div class="card-head">
-      <h1>${esc(T('paso1.titulo'))}</h1>
-      <p>${T('paso1.bajada')}</p>
-    </div>
-
-    <div class="field">
-      <label for="url">${esc(T('paso1.rotulo_link'))}</label>
-      <input class="input input-lg${S.errorCampo ? ' error' : ''}" id="url" type="url" spellcheck="false"
-             placeholder="https://www.youtube.com/channel/UC…" value="${esc(S.url)}"
-             ${S.errorCampo ? 'aria-invalid="true" aria-describedby="url-error"' : ''}
-             ${corriendo ? 'disabled' : ''} />
-      ${S.errorCampo
-        ? `<span class="hint hint-error" id="url-error">${esc(S.errorCampo)}</span>`
-        : `<span class="hint">${T('paso1.ayuda_link')}</span>`}
-    </div>
-
-    ${S.catalogo && !corriendo ? alerta('', 'info', `
-      ${T('paso1.ya_relevado', { artista: `<strong>${esc(S.catalogo.artista)}</strong>` })}
-      <div class="row mt-3"><button class="btn btn-ghost btn-sm" data-accion="volver-2">${esc(T('paso1.volver_catalogo'))}</button></div>`) : ''}
-
-    ${alerta('', 'info', `
-      <strong>${esc(T('paso1.topic_titulo'))}</strong>
-      ${esc(T('paso1.topic_cuerpo'))}
-      <p class="mt-2">${esc(T('paso1.topic_detalle'))}</p>`)}
-
-    <label class="check mt-5">
-      <input type="checkbox" id="con-codigos" aria-labelledby="con-codigos-l" ${S.conCodigos ? 'checked' : ''} ${corriendo ? 'disabled' : ''} />
-      <span class="check-texto">
-        <strong id="con-codigos-l">${esc(T('paso1.codigos_titulo'))}</strong>
-        <span class="sub">${esc(T('paso1.codigos_detalle'))}</span>
-      </span>
-    </label>
-
-    ${avisoClaveIncluida()}
-
-    ${bloqueError(T('paso1.error_titulo'))}
-
-    ${corriendo ? bloqueProgreso() : `
-      <div class="row mt-5">
-        <button class="btn btn-primary btn-lg" data-accion="relevar">${esc(T('paso1.relevar'))}</button>
+  <div class="card fade">
+    <div class="card-head ficha ficha-entrada">
+      <div class="ficha-texto">
+        <h1>${esc(T('paso1.titulo'))}</h1>
+        <p>${T('paso1.bajada')}</p>
       </div>
-      <p class="small muted mt-4">
-        ${esc(T('paso1.abrir_ayuda'))}
-        <button type="button" class="link-inline" data-accion="elegir-archivo" data-para="abrir" ${S.leyendo ? 'disabled' : ''}>${esc(T(S.leyendo === 'abrir' ? 'herr.leyendo' : 'paso1.abrir'))}</button>
-      </p>
-      ${S.errorHerramienta ? alerta('danger', 'error', esc(S.errorHerramienta)) : ''}
-      ${selectorDeArchivo()}`}
+
+      <div class="ficha-form">
+        <div class="field">
+          <label for="url">${esc(T('paso1.rotulo_link'))}</label>
+          <input class="input input-lg${S.errorCampo ? ' error' : ''}" id="url" type="url" spellcheck="false"
+                 placeholder="https://www.youtube.com/channel/UC…" value="${esc(S.url)}"
+                 ${S.errorCampo ? 'aria-invalid="true" aria-describedby="url-error"' : ''}
+                 ${corriendo ? 'disabled' : ''} />
+          ${S.errorCampo
+            ? `<span class="hint hint-error" id="url-error">${esc(S.errorCampo)}</span>`
+            : `<span class="hint">${T('paso1.ayuda_link')}</span>`}
+        </div>
+
+        <label class="check mt-4">
+          <input type="checkbox" id="con-codigos" aria-labelledby="con-codigos-l" ${S.conCodigos ? 'checked' : ''} ${corriendo ? 'disabled' : ''} />
+          <span class="check-texto">
+            <strong id="con-codigos-l">${esc(T('paso1.codigos_titulo'))}</strong>
+            <span class="sub">${esc(T('paso1.codigos_detalle'))}</span>
+          </span>
+        </label>
+
+        ${corriendo ? '' : `
+          <div class="row mt-5">
+            <button class="btn btn-primary btn-lg" data-accion="relevar">${esc(T('paso1.relevar'))}</button>
+          </div>`}
+      </div>
+    </div>
+
+    <div class="card-hero">
+      ${bloqueError(T('paso1.error_titulo'))}
+
+      ${corriendo ? bloqueProgreso() : ''}
+
+      ${S.catalogo && !corriendo ? alerta('', 'info', `
+        ${T('paso1.ya_relevado', { artista: `<strong>${esc(S.catalogo.artista)}</strong>` })}
+        <div class="row mt-3"><button class="btn btn-ghost btn-sm" data-accion="volver-2">${esc(T('paso1.volver_catalogo'))}</button></div>`) : ''}
+
+      ${alerta('', 'info', `
+        <strong>${esc(T('paso1.topic_titulo'))}</strong>
+        ${esc(T('paso1.topic_cuerpo'))}
+        <p class="mt-2">${esc(T('paso1.topic_detalle'))}</p>`)}
+
+      ${avisoClaveIncluida()}
+
+      ${corriendo ? '' : `
+        <p class="small muted mt-4">
+          ${esc(T('paso1.abrir_ayuda'))}
+          <button type="button" class="link-inline" data-accion="elegir-archivo" data-para="abrir" ${S.leyendo ? 'disabled' : ''}>${esc(T(S.leyendo === 'abrir' ? 'herr.leyendo' : 'paso1.abrir'))}</button>
+        </p>
+        ${S.errorHerramienta ? alerta('danger', 'error', esc(S.errorHerramienta)) : ''}
+        ${selectorDeArchivo()}`}
+    </div>
   </div>`;
 }
 
@@ -991,8 +1012,8 @@ function vistaPaso2() {
   return `
   <div class="fade">
     <div class="card">
-      <div class="card-head row row-wrap">
-        <div class="grow">
+      <div class="card-head ficha ficha-catalogo">
+        <div class="ficha-texto">
           <h1>${esc(c.artista)}</h1>
           <p>${esc(T('paso2.bajada'))}</p>
           <p class="lectura">
@@ -1000,13 +1021,12 @@ function vistaPaso2() {
               productos: cuenta('comun.n_productos', r.products, `<span class="n">${num(r.products)}</span>`),
               tracks: cuenta('comun.n_tracks', r.tracks, `<span class="n">${num(r.tracks)}</span>`),
               views: `<span class="n">${num(r.views)}</span>`,
-              upc: cuenta('comun.n_productos', r.products, `<span class="n${r.with_upc < r.products ? ' atencion' : ''}">${num(r.with_upc)} / ${num(r.products)}</span>`),
-              isrc: cuenta('comun.n_tracks', r.tracks, `<span class="n${r.with_isrc < r.tracks ? ' atencion' : ''}">${num(r.with_isrc)} / ${num(r.tracks)}</span>`),
             })}
           </p>
           ${lecturaEvidencia()}
+          <button class="btn btn-secondary btn-sm ficha-accion" data-accion="volver-1">${esc(T('paso2.otro_artista'))}</button>
         </div>
-        <button class="btn btn-ghost" data-accion="volver-1">${esc(T('paso2.otro_artista'))}</button>
+        ${lecturasDelCatalogo(c)}
       </div>
     </div>
 
@@ -1165,14 +1185,14 @@ function tablaProductos(ps) {
               <td class="mono celda-numero">${celdaNumero(p, t, i)}</td>
               <td class="celda-codigo celda-tema">${celdaTema(p, t, i)}${t.origen === 'deezer' && p.origen !== 'deezer' ? ` <span class="muted">${esc(T('tabla.tema_de_deezer'))}</span>` : ''}</td>
               <td class="mono celda-codigo">${celdaIsrc(p, t, i)}</td>
-              <td>${etiquetaNivel(t.nivel)}</td>
+              <td>${evidenciaDe(t.isrc, t.nivel)}</td>
               <td class="mono">${esc(t.duracion)}</td>
               <td class="td-num">${num(t.views)}</td>
             </tr>`).join('')}
           </tbody>
         </table>
         ${filaOrden(p)}
-        <p class="small fila-upc"><span class="rotulo">${esc(T('tabla.upc_del_producto'))}</span> <span class="mono celda-codigo">${celdaUpc(p)}</span> ${etiquetaNivel(p.upc_nivel)}</p>
+        <p class="small fila-upc"><span class="rotulo">${esc(T('tabla.upc_del_producto'))}</span> <span class="mono celda-codigo">${celdaUpc(p)}</span> ${evidenciaDe(p.upc, p.upc_nivel)}</p>
         <p class="small fila-upc fila-ficha">
           <span class="dato-ficha"><span class="rotulo">${esc(T('tabla.ficha_titulo'))}</span> <span class="celda-codigo">${campoProducto(p, 'title', p.titulo, '')}</span></span>
           <span class="dato-ficha"><span class="rotulo">${esc(T('tabla.ficha_fecha'))}</span> <span class="mono celda-codigo">${campoProducto(p, 'release_date', p.fecha || (p.anio ? String(p.anio) : ''), T('tabla.sin_fecha'))}</span></span>
@@ -1195,6 +1215,7 @@ function tablaProductos(ps) {
       <td>
         <div class="celda-titulo">${esc(p.titulo)}</div>
         <div class="celda-sub">${esc(T(p.tracks === 1 ? 'comun.n_tracks_uno' : 'comun.n_tracks', { n: p.tracks }))}${p.sello ? ', ' + esc(p.sello) : ''}${ajeno ? ', ' + esc(T('tabla.a_nombre_de', { artista: p.artista })) : ''}</div>
+        ${tiraDeProducto(p)}
       </td>
       <td class="celda-distrib" ${p.distribuidora ? `title="${esc(p.distribuidora)}"` : ''}>${p.distribuidora ? esc(p.distribuidora) : `<span class="apagado">${esc(T('tabla.sin_distribuidora'))}</span>`}</td>
       <td><span class="tipo">${esc(p.tipo)}</span></td>
@@ -1243,6 +1264,129 @@ function cabeceraOrdenable(col, texto) {
     <span>${esc(texto)}</span>${ico('flecha', 'ico-sm')}</button></th>`;
 }
 
+/** Un texto del servidor, escapado, con los ISRC y los UPC que nombra en la
+ *  letra de los códigos: se comparan de un renglón al otro, como en la tabla. */
+function conCodigos(texto) {
+  // No sólo los códigos bien formados: el que nombra un hallazgo de «ISRC
+  // inválido» está mal por definición, y es justo el que hay que comparar.
+  return esc(texto).replace(/\b([A-Z]{2}[A-Z0-9]{7,12}|\d{10,14})\b/g,
+    (m) => (/\d{5}/.test(m) ? `<span class="mono">${m}</span>` : m));
+}
+
+/* ------------------------------------------------------------ la tira de stickers */
+
+/** Qué sticker lleva un código, según qué tan comprobado está: lleno si está
+ *  confirmado, del color del texto si lo cargó quien usa la app, rayado si
+ *  salió de una sola fuente, ámbar rayado si la coincidencia fue parecida y no
+ *  idéntica, y un aro vacío si no hay código. */
+function stickerDe(codigo, nivel) {
+  if (!codigo) return 'falta';
+  if (nivel === 'inferido') return 'inferido';
+  if (nivel === 'dudoso') return 'dudoso';
+  if (nivel === 'manual' || nivel === 'importado') return 'propio';
+  return 'ok';
+}
+
+const STICKERS = ['ok', 'propio', 'inferido', 'dudoso', 'falta'];
+const NOMBRE_STICKER = {
+  ok: () => T('tira.ok'),
+  propio: () => T('tira.propio'),
+  inferido: () => T('tira.inferido'),
+  dudoso: () => T('tira.dudoso'),
+  falta: () => T('tira.falta'),
+};
+
+function contarStickers(lista) {
+  const c = { ok: 0, propio: 0, inferido: 0, dudoso: 0, falta: 0 };
+  for (const s of lista) c[s] += 1;
+  return c;
+}
+
+/** Lo que la tira dice, para quien no la ve. */
+function textoStickers(c) {
+  return STICKERS.filter((s) => c[s]).map((s) => `${NOMBRE_STICKER[s]()}: ${num(c[s])}`).join(', ');
+}
+
+/** Más de esto y la fila de una compilación se haría de dos renglones: la
+ *  columna del título mide unos 330 px y cada sticker ocupa 12. */
+const TOPE_TIRA = 28;
+
+/** Un sticker por tema, en el orden del disco: se ve cuál falta, no sólo
+ *  cuántos. Es la firma de la app, en cada fila de la tabla. */
+function tiraDeProducto(p) {
+  const temas = (p.detalle || []).map((t) => stickerDe(t.isrc, t.nivel));
+  if (!temas.length) return '';
+  const puntos = temas.slice(0, TOPE_TIRA).map((s) => `<i class="st st-${s}"></i>`).join('');
+  const resto = temas.length > TOPE_TIRA ? `<span class="tira-resto">+${num(temas.length - TOPE_TIRA)}</span>` : '';
+  const etiqueta = T('tira.aria', { n: num(temas.length), detalle: textoStickers(contarStickers(temas)) });
+  return `<span class="tira" role="img" aria-label="${esc(etiqueta)}">${puntos}${resto}</span>`;
+}
+
+/** Una barra hecha de marcas, cada tramo del ancho de lo que cuenta: la misma
+ *  tira del catálogo entero, a escala. */
+function barraDeStickers(c, etiqueta) {
+  const total = STICKERS.reduce((a, s) => a + c[s], 0);
+  if (!total) return '';
+  const tramos = STICKERS.filter((s) => c[s])
+    .map((s) => `<i class="tramo st-${s}" style="flex-grow:${c[s]}"></i>`).join('');
+  return `<span class="barra-stickers" role="img" aria-label="${esc(etiqueta)}">${tramos}</span>`;
+}
+
+/** Una lectura de la ficha: rótulo, punteado de guía, el numeral y lo que
+ *  cuenta debajo. */
+function lecturaFicha(rotulo, numeral, de, barra, pie, clase = '') {
+  return `
+    <div class="lectura-ficha ${clase}">
+      <div class="lectura-cabeza">
+        <span class="lectura-rotulo">${esc(rotulo)}</span><span class="guia" aria-hidden="true"></span>
+        <span class="numeral">${num(numeral)}${de !== null ? `<span class="numeral-de">/${num(de)}</span>` : ''}</span>
+      </div>
+      ${barra}
+      <p class="lectura-pie">${esc(pie)}</p>
+    </div>`;
+}
+
+/** La leyenda de los stickers, con los mismos puntos que la tabla. */
+function leyendaStickers(presentes) {
+  return `<p class="leyenda-stickers">${STICKERS.filter((s) => presentes[s])
+    .map((s) => `<span><i class="st st-${s}" aria-hidden="true"></i>${esc(NOMBRE_STICKER[s]())}</span>`).join('')}</p>`;
+}
+
+/** Las lecturas de la ficha del catálogo: cuánto está firme, cuánto conviene
+ *  confirmar y qué falta, en ISRC y en UPC. */
+function lecturasDelCatalogo(c) {
+  return lecturasDe(c.productos || []);
+}
+
+/** Las mismas lecturas, sobre lo que se eligió para el paquete. */
+function lecturasDe(ps) {
+  const isrc = contarStickers(ps.flatMap((p) => (p.detalle || []).map((t) => stickerDe(t.isrc, t.nivel))));
+  const upc = contarStickers(ps.map((p) => stickerDe(p.upc, p.upc_nivel)));
+  const totalIsrc = STICKERS.reduce((a, s) => a + isrc[s], 0);
+  const presentes = Object.fromEntries(STICKERS.map((s) => [s, isrc[s] + upc[s]]));
+  const etiquetaIsrc = T('tira.aria', { n: num(totalIsrc), detalle: textoStickers(isrc) });
+  const etiquetaUpc = T('tira.aria_upc', { n: num(ps.length), detalle: textoStickers(upc) });
+  return `
+    <div class="lecturas">
+      ${lecturaFicha('ISRC', totalIsrc - isrc.falta, totalIsrc, barraDeStickers(isrc, etiquetaIsrc), T('lectura.isrc_pie'))}
+      ${lecturaFicha('UPC', ps.length - upc.falta, ps.length, barraDeStickers(upc, etiquetaUpc), T('lectura.upc_pie'))}
+      ${leyendaStickers(presentes)}
+    </div>`;
+}
+
+/** Las lecturas de la ficha del paquete: lo que la validación encontró y las
+ *  portadas que llegaron. */
+function lecturasDelPaquete(r, v) {
+  const portadas = { ok: r.portadas, propio: 0, inferido: 0, dudoso: 0, falta: Math.max(0, r.productos - r.portadas) };
+  const etiqueta = T('tira.aria_portadas', { n: num(r.productos), con: num(r.portadas) });
+  return `
+    <div class="lecturas">
+      ${lecturaFicha(T('lectura.errores'), v.resumen.errores, null, '', T('lectura.errores_pie'), v.resumen.errores ? 'lectura-negativo' : 'lectura-cero')}
+      ${lecturaFicha(T('lectura.avisos'), v.resumen.avisos, null, '', T('lectura.avisos_pie'), v.resumen.avisos ? 'lectura-atencion' : 'lectura-cero')}
+      ${lecturaFicha(T('lectura.portadas'), r.portadas, r.productos, barraDeStickers(portadas, etiqueta), T('lectura.portadas_pie'))}
+    </div>`;
+}
+
 /* ------------------------------------------------------------ evidencia y edición */
 
 /** Qué tan comprobado está un código, en una palabra. «Confirmado» va apagado:
@@ -1259,10 +1403,20 @@ function nombreNivel(nivel) {
   return NIVELES[nivel] ? NIVELES[nivel].texto() : '';
 }
 
+/** El nivel de un código, o el aro vacío si no hay código: la columna de
+ *  evidencia dice lo mismo que la tira, también para lo que falta. */
+function evidenciaDe(codigo, nivel) {
+  if (!codigo) return `<span class="nivel nivel-warn"><i class="st st-falta" aria-hidden="true"></i>${esc(T('tira.falta'))}</span>`;
+  return etiquetaNivel(nivel);
+}
+
 function etiquetaNivel(nivel) {
   const n = NIVELES[nivel];
   if (!n) return '';
-  return `<span class="nivel ${n.clase}" title="${esc(n.ayuda())}">${esc(n.texto())}</span>`;
+  // El mismo sticker que la tira: el nivel se lee igual en la fila del disco
+  // y en la del tema.
+  const sticker = { confirmado: 'ok', inferido: 'inferido', dudoso: 'dudoso', manual: 'propio', importado: 'propio' }[nivel];
+  return `<span class="nivel ${n.clase}" title="${esc(n.ayuda())}"><i class="st st-${sticker}" aria-hidden="true"></i>${esc(n.texto())}</span>`;
 }
 
 /** La oración de arriba de la tabla: cuántos ISRC están confirmados y cuántos
@@ -1379,7 +1533,7 @@ function celdaNumero(p, t, i) {
   const flecha = (hacia, simbolo, texto) =>
     `<button type="button" class="btn-mover accion-codigo" data-accion="mover-tema" data-producto="${esc(p.id)}" data-indice="${i}" data-hacia="${hacia}"
       ${(hacia < 0 && i === 0) || (hacia > 0 && i === total - 1) ? 'disabled' : ''}><span aria-hidden="true">${simbolo}</span><span class="sr">${esc(texto)}</span></button>`;
-  return `<span class="numero-tema">${esc(t.n)}</span><span class="mover">${flecha(-1, '↑', T('edicion.subir', { titulo: t.titulo }))}${flecha(1, '↓', T('edicion.bajar', { titulo: t.titulo }))}</span>`;
+  return `<span class="numero-tema">${esc(t.n)}</span><span class="mover">${flecha(-1, ico('arriba', 'ico-sm'), T('edicion.subir', { titulo: t.titulo }))}${flecha(1, ico('abajo', 'ico-sm'), T('edicion.bajar', { titulo: t.titulo }))}</span>`;
 }
 
 /** Debajo de los temas: si el orden es estimado, cómo confirmarlo; si se
@@ -1468,7 +1622,7 @@ function panelImportacion() {
           </label>`).join('');
       } else if (tipo === 'conflicto') {
         cambio = `<span class="mono">${esc(it.actual)}</span> <span class="muted">${esc(T('imp.del_catalogo', { nivel: nombreNivel(it.nivel) }))}</span>
-          <span class="flecha-cambio">→</span> <span class="mono">${esc(it.nuevo)}</span> <span class="muted">${esc(T('imp.fila', { n: it.fila }))}</span>`;
+          <span class="flecha-cambio">${ico('derecha', 'ico-sm')}</span> <span class="mono">${esc(it.nuevo)}</span> <span class="muted">${esc(T('imp.fila', { n: it.fila }))}</span>`;
       } else {
         cambio = `<span class="mono">${esc(it.nuevo)}</span> <span class="muted">${esc(T('imp.fila', { n: it.fila }))}</span>`;
       }
@@ -1726,16 +1880,16 @@ function panelComparacion() {
   const filas = orden.slice(0, 500).map((r) => {
     const detalle = [];
     if (r.upc_antes && r.upc_ahora && r.estado === 'codigos_cambiados' && r.upc_antes.replace(/^0+/, '') !== r.upc_ahora.replace(/^0+/, '')) {
-      detalle.push(`UPC <span class="mono">${esc(r.upc_antes)}</span> <span class="flecha-cambio">→</span> <span class="mono">${esc(r.upc_ahora)}</span>`);
+      detalle.push(`UPC <span class="mono">${esc(r.upc_antes)}</span> <span class="flecha-cambio">${ico('derecha', 'ico-sm')}</span> <span class="mono">${esc(r.upc_ahora)}</span>`);
     }
     for (const x of r.isrc_cambiados) {
-      detalle.push(`${esc(x.tema)}: <span class="mono">${esc(x.antes)}</span> <span class="flecha-cambio">→</span> <span class="mono">${esc(x.ahora)}</span>`);
+      detalle.push(`${esc(x.tema)}: <span class="mono">${esc(x.antes)}</span> <span class="flecha-cambio">${ico('derecha', 'ico-sm')}</span> <span class="mono">${esc(x.ahora)}</span>`);
     }
     if (r.temas_que_faltan.length) detalle.push(esc(T('comp.faltan_temas', { temas: r.temas_que_faltan.slice(0, 8).join(' · ') })));
     if (r.isrc_perdidos.length) detalle.push(esc(T('comp.isrc_perdidos', { temas: r.isrc_perdidos.slice(0, 8).join(' · ') })));
     const mismas = r.distribuidoras_ahora.length === 1 && r.distribuidoras_ahora[0] === r.distribuidora_antes;
     const distribuidoras = r.distribuidoras_ahora.length && !mismas
-      ? `${esc(r.distribuidora_antes || T('tabla.sin_distribuidora'))} <span class="flecha-cambio">→</span> ${esc(r.distribuidoras_ahora.join(', '))}`
+      ? `${esc(r.distribuidora_antes || T('tabla.sin_distribuidora'))} <span class="flecha-cambio">${ico('derecha', 'ico-sm')}</span> ${esc(r.distribuidoras_ahora.join(', '))}`
       : esc(r.distribuidora_antes || T('tabla.sin_distribuidora'));
     return `
     <tr>
@@ -1879,12 +2033,15 @@ function vistaPaso3() {
   return `
   <div class="fade">
     <div class="card">
-      <div class="card-head">
-        <h1>${esc(T('paso3.titulo'))}</h1>
-        <p>${esc(T('paso3.elegidos', {
-          productos: cuenta('comun.n_productos', sel.length),
-          tracks: cuenta('comun.n_tracks', sel.reduce((a, p) => a + p.tracks, 0)),
-        }))}</p>
+      <div class="card-head ficha ficha-catalogo">
+        <div class="ficha-texto">
+          <h1>${esc(T('paso3.titulo'))}</h1>
+          <p>${esc(T('paso3.elegidos', {
+            productos: cuenta('comun.n_productos', sel.length),
+            tracks: cuenta('comun.n_tracks', sel.reduce((a, p) => a + p.tracks, 0)),
+          }))}</p>
+        </div>
+        ${lecturasDe(sel)}
       </div>
       ${S.aviso ? alerta('', 'info', esc(S.aviso), 'status') : ''}
     </div>
@@ -1989,7 +2146,7 @@ function bloqueTidal(conectada) {
 function vistaPaso4() {
   if (S.ocupado) {
     return `<div class="card fade">
-      <div class="card-head">
+      <div class="card-head ficha">
         <h1>${esc(T('paso4.armando'))}</h1>
         <p>${esc(T('paso4.armando_detalle'))}</p>
       </div>
@@ -1999,7 +2156,7 @@ function vistaPaso4() {
 
   if (S.error) {
     return `<div class="card fade">
-      <div class="card-head"><h1>${esc(T('paso4.error_titulo'))}</h1></div>
+      <div class="card-head ficha"><h1>${esc(T('paso4.error_titulo'))}</h1></div>
       ${alerta('danger', 'error', esc(S.error))}
       <div class="row mt-5">
         <button class="btn btn-secondary" data-accion="volver-3">${esc(T('comun.volver'))}</button>
@@ -2015,18 +2172,13 @@ function vistaPaso4() {
   return `
   <div class="fade">
     <div class="card">
-      <div class="card-head">
+      <div class="card-head ficha ficha-catalogo">
+        <div class="ficha-texto">
         <h1>${esc(T('paso4.listo'))}</h1>
         <p><span class="mono">${esc(r.archivo)}</span>, ${pesoLegible(r.bytes)}.</p>
-        <p class="lectura">
-          ${T('paso4.resumen', {
-            productos: cuenta('comun.n_productos', r.productos, `<span class="n">${num(r.productos)}</span>`),
-            portadas: `<span class="n${r.portadas < r.productos ? ' atencion' : ''}">${num(r.portadas)} / ${num(r.productos)}</span>`,
-            errores: `<span class="n${v.resumen.errores ? ' negativo' : ''}">${esc(T(v.resumen.errores === 1 ? 'comun.n_errores_uno' : 'comun.n_errores', { n: v.resumen.errores }))}</span>`,
-            avisos: `<span class="n${v.resumen.avisos ? ' atencion' : ''}">${esc(T(v.resumen.avisos === 1 ? 'comun.n_avisos_uno' : 'comun.n_avisos', { n: v.resumen.avisos }))}</span>`,
-          })}
-        </p>
         ${r.plantilla ? `<p class="lectura">${esc(T('paso4.con_plantilla', { archivo: r.plantilla }))}</p>` : ''}
+        </div>
+        ${lecturasDelPaquete(r, v)}
       </div>
     </div>
 
@@ -2149,9 +2301,9 @@ function panelValidacion(v) {
       <summary>${ico('flecha', 'ico-sm')}${esc(tituloHallazgo(g.codigo, g.items[0].mensaje))}
         <span class="cuenta${nivel === 'error' ? ' negativo' : ''}">${cuenta(g)}</span></summary>
       <div class="acordeon-body">
-        ${mensajes.size === 1 ? `<p class="hallazgo-mensaje">${esc(g.items[0].mensaje)}</p>` : ''}
+        ${mensajes.size === 1 ? `<p class="hallazgo-mensaje">${conCodigos(g.items[0].mensaje)}</p>` : ''}
         <ul class="lista-hallazgos">${g.items.map((h) => `
-          <li><strong>${esc(h.producto)}</strong>${h.track ? ` <span class="muted">${esc(h.track)}</span>` : ''}${mensajes.size > 1 ? `<div class="muted">${esc(h.mensaje)}</div>` : ''}</li>`).join('')}
+          <li><strong>${esc(h.producto)}</strong>${h.track ? ` <span class="muted">${esc(h.track)}</span>` : ''}${mensajes.size > 1 ? `<div class="muted">${conCodigos(h.mensaje)}</div>` : ''}</li>`).join('')}
         </ul>
       </div>
     </details>`;

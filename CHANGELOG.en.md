@@ -81,6 +81,18 @@ What changed in every published version. The numbers follow
   so you do not redo it when reopening.
 
 ### Improved
+- **The interface, redesigned from top to bottom.** The new world is a record
+  store bin being inventoried, with the same palette as always (graphite, bone
+  and teal). Each view opens with a card-stock header holding the big title
+  and, on the catalog, two readings: how many ISRCs and UPCs there are, with a
+  tick strip that separates what is confirmed from what came from a single
+  source and from what is missing. Every code carries a sticker that means the
+  same everywhere: a solid dot is confirmed, hatched is single source, an empty
+  ring is missing. Each record in the table has its own strip, one sticker per
+  track, so you see which one is missing and not just how many. In the light
+  theme the header card inverts to graphite. The progress bar is a strip of
+  ticks that fills up, and the bottom buttons float in a dock.
+  `docs/DESIGN.en.md` describes the system.
 - **A release's detail no longer folds and reopens on every correction.** The
   unfolding animation ran on each change made inside it.
 - **Deezer no longer throttles the requests.** The app asked faster than it

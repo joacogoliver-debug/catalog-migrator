@@ -4,8 +4,9 @@
    Base de 4. El aire grande va entre bloques, que es donde comunica, y la
    densidad queda adentro de la tabla, que es donde se trabaja.
 
-   Los radios son de una sola familia y chicos: 6 en marcas, 8 en controles,
-   12 en tarjetas. La app no flota sobre nada, así que no hay radio de shell.
+   Los radios son blandos, como el canto de una ficha o de una etiqueta: 10 en
+   controles, 16 en tarjetas, 22 en la ficha de cada vista. Lo que es un
+   sticker (los estados, los puntos de la tira) es redondo del todo.
    ============================================================ */
 
 :root {
@@ -25,9 +26,11 @@
   --pad-lateral:   32px;
 
   /* ---- Forma ---- */
-  --r-marca:   6px;
-  --r-control: 8px;
-  --r-panel:   12px;
+  --r-marca:   999px;
+  --r-casilla: 5px;    /* la casilla de marcar: redonda sería un radio */
+  --r-control: 10px;
+  --r-panel:   16px;
+  --r-ficha:   22px;
 
   /* ---- Movimiento ---- */
   --m-rapido: 100ms cubic-bezier(.2, 0, 0, 1);
@@ -38,9 +41,9 @@
   --h-denso:   30px;
   --h-control: 38px;
   --h-grande:  46px;
-  --h-fila:    52px;
+  --h-fila:    60px;
 
   /* ---- Columnas fijas de la tabla ---- */
-  --w-indice:   58px;
+  --w-indice:   44px;
   --w-expandir: 30px;
 }

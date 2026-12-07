@@ -1,17 +1,18 @@
 /* ============================================================
    Tipografía, DESIGN.md §4.
 
-   Public Sans para todo lo que se lee, DM Mono para todo lo que se cuenta o se
-   compara en columna: ISRC, UPC, años, duraciones, cantidades, y las etiquetas
-   que se apoyan en el borde de la pantalla.
+   Una familia para leer y otra para comparar.
 
-   El titular es grande y liviano. Ese contraste, peso 300 a 44 px contra
-   interfaz de 14 en peso 400, es lo que arma la jerarquía: no hace falta
-   gritar con negritas si la escala ya lo dice.
+     Public Sans  interfaz, cuerpo, titulares y numerales. En peso 800 y
+                  apretada es la letra de una ficha divisoria o de una
+                  etiqueta de casete: lo que se ve de lejos. En 400 y 500 es
+                  la interfaz.
+     DM Mono      ISRC, UPC, años y duraciones: lo que se compara de un
+                  renglón al otro sin leerlo entero. Sólo eso. Los rótulos
+                  dejaron de ir en mono: un rótulo no es un dato.
 
-   El mono en versalitas con tracking ancho no es decoración. Es lo que ancla
-   las etiquetas al borde y lo que hace que un ISRC se pueda comparar de un
-   renglón al otro sin leerlo entero.
+   La jerarquía sale del peso y de la escala juntos: un titular de 56 en 800
+   contra una interfaz de 14 en 400.
    ============================================================ */
 
 :root {
@@ -20,21 +21,23 @@
   --mono:    'DM Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
   /* ---- Escala ---- */
-  --t-vista:   44px;   /* título de vista, peso 300 */
-  --t-seccion: 15px;   /* título de sección, en la banda de la tarjeta */
+  --t-vista:   56px;   /* título de vista, en la ficha, peso 800 */
+  --t-entrada: 64px;   /* la pregunta de la primera pantalla */
+  --t-numeral: 44px;   /* la lectura de la ficha: 391 / 424 */
+  --t-seccion: 17px;   /* título de sección, peso 700 */
   --t-bloque:  15px;
-  --t-cuerpo:  14px;
+  --t-cuerpo:  15px;
   --t-ui:      14px;
   --t-dato:    13px;   /* mono */
-  --t-micro:   11px;   /* etiquetas mono, badges */
-  --t-nano:    10px;   /* etiquetas de borde y numeración de fila */
+  --t-micro:   12px;   /* stickers, ayudas */
+  --t-nano:    11px;   /* rótulos en versalitas */
 
   /* ---- Interlineados ---- */
-  --i-vista:   1.1;
-  --i-seccion: 1.3;
-  --i-cuerpo:  1.6;
+  --i-vista:   0.98;
+  --i-seccion: 1.25;
+  --i-cuerpo:  1.55;
   --i-ui:      1.45;
-  --i-micro:   1.5;
+  --i-micro:   1.45;
   --i-apretado: 1.2;
 
   --p-liviano: 300;
@@ -42,13 +45,15 @@
   --p-medio:   500;
   --p-semi:    600;
   --p-bold:    700;
+  --p-negro:   800;
 
-  /* Negativo sólo en el titular, que es lo único grande. */
-  --tracking-display: -0.02em;
-  --tracking-seccion: 0;
-  /* Las etiquetas en mono necesitan lo contrario, y bastante: es lo que las
-     convierte en una marca de borde y no en texto chico. */
-  --tracking-mono: 0.14em;
+  /* Lo grande se aprieta; lo chico en versalitas se abre. */
+  --tracking-display: -0.035em;
+  --tracking-numeral: -0.04em;
+  --tracking-seccion: -0.01em;
+  --tracking-rotulo:  0.08em;
+  /* Se conserva el nombre: la numeración de fila y los códigos de idioma. */
+  --tracking-mono:    0.06em;
 
   --medida: 62ch;
   --medida-ancha: 80ch;

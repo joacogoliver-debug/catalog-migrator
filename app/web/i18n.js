@@ -405,8 +405,8 @@ const TEXTOS = {
     en: 'Catalog surveyed. The data comes from YouTube, Deezer and Apple.',
   },
   'paso2.resumen': {
-    es: '{productos} y {tracks}, con {views} reproducciones. UPC en {upc}, ISRC en {isrc}.',
-    en: '{productos} and {tracks}, with {views} plays. UPC on {upc}, ISRC on {isrc}.',
+    es: '{productos} y {tracks}, con {views} reproducciones.',
+    en: '{productos} and {tracks}, with {views} plays.',
   },
   'paso2.otro_artista': { es: 'Relevar otro artista', en: 'Survey another artist' },
   'paso2.productos': { es: 'Productos', en: 'Releases' },
@@ -763,10 +763,6 @@ const TEXTOS = {
   },
   'paso4.error_titulo': { es: 'No se pudo generar', en: 'Could not build it' },
   'paso4.listo': { es: 'Tu paquete está listo', en: 'Your package is ready' },
-  'paso4.resumen': {
-    es: '{productos}, portadas para {portadas}. La validación encontró {errores} y {avisos}.',
-    en: '{productos}, cover art for {portadas}. Validation found {errores} and {avisos}.',
-  },
   'paso4.zip_disponible': {
     es: 'El ZIP queda disponible mientras la app esté abierta.',
     en: 'The ZIP stays available while the app is open.',
@@ -839,6 +835,22 @@ const TEXTOS = {
 
   /* ---------------------------------------------------------- títulos de hallazgo */
   /* ---- evidencia: qué tan comprobado está cada código ---- */
+  'tira.ok': { es: 'confirmado', en: 'confirmed' },
+  'tira.propio': { es: 'cargado por vos', en: 'entered by you' },
+  'tira.inferido': { es: 'de una sola fuente', en: 'single source' },
+  'tira.dudoso': { es: 'dudoso', en: 'doubtful' },
+  'tira.falta': { es: 'sin código', en: 'no code' },
+  'tira.aria': { es: 'Códigos de {n} temas. {detalle}', en: 'Codes for {n} tracks. {detalle}' },
+  'tira.aria_upc': { es: 'UPC de {n} lanzamientos. {detalle}', en: 'UPCs for {n} releases. {detalle}' },
+  'tira.aria_portadas': { es: 'Portadas: {con} de {n} lanzamientos', en: 'Covers: {con} of {n} releases' },
+  'lectura.isrc_pie': { es: 'temas con ISRC', en: 'tracks with an ISRC' },
+  'lectura.upc_pie': { es: 'lanzamientos con UPC', en: 'releases with a UPC' },
+  'lectura.errores': { es: 'Errores', en: 'Errors' },
+  'lectura.errores_pie': { es: 'suelen causar rechazo', en: 'usually cause a rejection' },
+  'lectura.avisos': { es: 'Avisos', en: 'Warnings' },
+  'lectura.avisos_pie': { es: 'conviene mirarlos', en: 'worth a look' },
+  'lectura.portadas': { es: 'Portadas', en: 'Covers' },
+  'lectura.portadas_pie': { es: 'lanzamientos con portada', en: 'releases with a cover' },
   'nivel.confirmado': { es: 'confirmado', en: 'confirmed' },
   'nivel.confirmado_ayuda': {
     es: 'Es el código que lleva este tema en el tracklist de su release verificado en Deezer, o el que confirmó tu distribuidora.',

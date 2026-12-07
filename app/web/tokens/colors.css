@@ -1,22 +1,25 @@
 /* ============================================================
    Paleta, DESIGN.md §3.
 
-   De la marca quedan tres cosas y nada más: grafito, hueso y la rampa teal.
-   Lo que cambió es cómo se usan. El lienzo es grafito bajado casi a negro, y
-   las superficies de la app SON el grafito: la tarjeta principal de cada
-   pantalla es literalmente el color de la marca, no un gris prestado.
+   De la marca quedan tres cosas: grafito, hueso y la rampa teal. El mundo es
+   el de una batea de disquería que se está inventariando:
 
-   Tres reglas que el resto del CSS da por sentadas:
+     - el mostrador es grafito, con una trama de puntos que es el semitono
+       del logo;
+     - las fichas son cartulina hueso: el encabezado de cada vista es una
+       ficha, y en claro se invierte a grafito, igual que una divisoria oscura
+       en una batea clara;
+     - el teal es el color de los stickers y de la pestaña del paso activo.
+       Un punto lleno es un código confirmado, el rayado es uno que salió de
+       una sola fuente, y un aro vacío es lo que falta.
 
-     - las superficies no se separan por escalón de gris sino por un borde de
-       un píxel a muy baja opacidad, que es lo que deja al negro ser negro;
-     - el teal es el único acento, y marca lo accionable o lo que está en curso;
-     - los estados son un relleno oscuro teñido con el texto saturado encima,
-       del mismo tono. Nunca un borde de color.
+   La ficha vuelve a declarar los roles de texto, borde y estado (más abajo):
+   adentro de ella rige la paleta del tema opuesto, así cualquier componente
+   que caiga sobre la cartulina se lee sin una regla aparte.
 
    Todo lo que lleva texto se midió, y tests/test_contraste.py lo vuelve a medir
    en cada corrida: el peor par de la interfaz es un estado sobre su propio
-   relleno, y da 4,7 en oscuro (el negativo) y 5,1 en claro (la atención), los
+   relleno, y da 4,6 en oscuro (el negativo) y 5,0 en claro (la atención), los
    dos por encima del 4,5 de AA.
    ============================================================ */
 
@@ -50,98 +53,112 @@
   --neutral-800: #2C2B2A;
   --neutral-900: #141414;
 
+  /* La cartulina: el hueso apenas bajado. A pleno, de noche y a todo el ancho,
+     encandilaba; así sigue siendo lo más claro de la pantalla sin ser blanco. */
+  --cartulina:   #EAE6DE;
+  /* La divisoria oscura del tema claro. */
+  --divisoria:   #1C1B1A;
+
   /* ============================================================
      Roles: modo oscuro, el de por defecto.
      ============================================================ */
 
-  /* El lienzo es el grafito bajado, no un negro neutro: el mundo de la app es
-     cálido y el fondo también. */
-  --lienzo:     #0A0A09;
-  --panel:      var(--grafito);
-  --panel-alto: #1E1D1C;
+  /* El mostrador es el grafito de la marca. La batea (la tabla, cada
+     sección) se separa de él por un escalón de relleno, no por un hairline:
+     con el lienzo casi negro y tarjetas de borde, la app volvía a ser el
+     tablero oscuro que este mundo reemplaza. */
+  --lienzo:     var(--grafito);
+  --panel:      #1E1D1B;
+  --panel-alto: #292826;
+  --trama:      rgba(245, 242, 237, .075);
 
-  /* Un píxel a baja opacidad en vez de un escalón de gris. */
-  --borde:       rgba(245, 242, 237, .10);
-  --borde-suave: rgba(245, 242, 237, .05);
-  /* El borde de un control, que no es decoración: es lo que dice «acá se
-     escribe» o «esto se marca». WCAG 1.4.11 le pide 3 a 1 contra lo que tiene
-     al lado, y el `--borde` de las tarjetas daba 1,3. El 500 da 3,6 sobre la
-     peor superficie (el panel alto) y 4,3 sobre el lienzo. */
+  --borde:       rgba(245, 242, 237, .11);
+  --borde-suave: rgba(245, 242, 237, .055);
+  /* El borde de un control no es decoración: dice «acá se escribe» o «esto se
+     marca». WCAG 1.4.11 le pide 3 a 1 contra lo que tiene al lado. */
   --borde-control:       var(--neutral-500);
-  --borde-control-hover: var(--neutral-400);   /* 5,4 */
+  --borde-control-hover: var(--neutral-400);
 
-  /* El botón principal es lo más claro de la pantalla. */
+  /* El botón principal es lo más claro de la pantalla: la misma cartulina de
+     las fichas. */
   --primario:       var(--hueso);
   --primario-hover: #FFFFFF;
   --sobre-primario: var(--grafito);
 
-  --texto:        var(--hueso);          /* 16.5 sobre la peor superficie */
-  --texto-2:      var(--neutral-300);    /* 7.9 */
-  --texto-3:      var(--neutral-400);    /* 5.4; el 500 daba 3.6 y quedó afuera */
+  --texto:        var(--hueso);
+  --texto-2:      var(--neutral-300);
+  --texto-3:      var(--neutral-400);   /* el 500 daba 3,6 y quedó afuera */
   --texto-acento: var(--teal-300);
 
-  --linea-fuerte: rgba(245, 242, 237, .14);
-  --foco:         var(--teal-400);
+  --linea-fuerte: rgba(245, 242, 237, .16);
+  --foco:         var(--teal-300);
 
   --acento:        var(--teal-400);
   --acento-fuerte: var(--teal-300);
-  --acento-tenue:  color-mix(in srgb, var(--teal-400) 10%, var(--panel));
+  --acento-tenue:  color-mix(in srgb, var(--teal-400) 12%, var(--panel));
   --sobre-acento:  var(--grafito);
 
   --logo-origen:  var(--hueso);
   --logo-migrado: var(--teal-400);
 
+  /* La ficha y lo que va encima. */
+  --ficha:         var(--cartulina);
+  --ficha-borde:   rgba(20, 20, 20, .14);
+
   /* ---- Semánticos ---- */
-  --negativo: #E3645E;
+  --negativo: #EB6F68;
   --atencion: #E1A536;
   --positivo: #60AC6D;
 
-  /* El relleno de un estado: el propio semántico mezclado en la superficie.
-     Da un tono oscuro del mismo color, que es lo que deja que el texto
-     saturado encima se lea sin gritar. */
-  --ok-fondo:   color-mix(in srgb, var(--positivo) 13%, var(--panel));
-  --warn-fondo: color-mix(in srgb, var(--atencion) 13%, var(--panel));
-  --mal-fondo:  color-mix(in srgb, var(--negativo) 13%, var(--panel));
+  /* El relleno de un estado: el propio semántico mezclado en la superficie. */
+  --ok-fondo:   color-mix(in srgb, var(--positivo) 14%, var(--panel));
+  --warn-fondo: color-mix(in srgb, var(--atencion) 14%, var(--panel));
+  --mal-fondo:  color-mix(in srgb, var(--negativo) 14%, var(--panel));
+
+  /* ---- Stickers ---- */
+  --sticker-ok:    var(--acento);
+  --sticker-propio: var(--hueso);
+  --sticker-dudoso: var(--atencion);
+  --sticker-falta: var(--neutral-500);
 
   color-scheme: dark;
 }
 
 [data-theme="claro"] {
-  /* El claro no sale de la referencia, que es sólo oscura. Se construye con la
-     misma gramática: el lienzo es el hueso bajado, las tarjetas son el hueso,
-     y los bordes son grafito a baja opacidad. */
-  --lienzo:     #E8E4DC;
+  /* El mostrador claro es hueso bajado, la batea es hueso pleno, y la ficha de
+     cada vista se invierte a grafito: la divisoria oscura de una batea clara. */
+  --lienzo:     #E2DDD3;
   --panel:      var(--hueso);
-  --panel-alto: #EDEAE3;
+  --panel-alto: #ECE8E0;
+  --trama:      rgba(20, 20, 20, .085);
 
-  --borde:       rgba(20, 20, 20, .12);
-  --borde-suave: rgba(20, 20, 20, .06);
-  /* El mismo 500 sirve en claro: 3,7 sobre el lienzo y 4,2 sobre el panel. */
+  --borde:       rgba(20, 20, 20, .13);
+  --borde-suave: rgba(20, 20, 20, .065);
   --borde-control:       var(--neutral-500);
-  --borde-control-hover: var(--neutral-600);   /* 5,4 */
+  --borde-control-hover: var(--neutral-600);
 
-  /* En claro el principal se invierte: hueso sobre una tarjeta hueso daba 1 a
-     1, y el botón más importante de cada pantalla no se veía. Grafito es lo
-     más oscuro, que en claro es lo que se ve primero. */
   --primario:       var(--grafito);
   --primario-hover: var(--neutral-800);
   --sobre-primario: var(--hueso);
 
   --texto:        var(--grafito);
-  --texto-2:      var(--neutral-700);   /* 7.5 sobre la peor superficie */
-  --texto-3:      var(--neutral-600);   /* 5.4; el 500 daba 3.7 y quedó afuera */
+  --texto-2:      var(--neutral-700);
+  --texto-3:      var(--neutral-600);   /* el 500 daba 3,7 y quedó afuera */
   --texto-acento: var(--teal-700);
 
-  --linea-fuerte: rgba(20, 20, 20, .16);
+  --linea-fuerte: rgba(20, 20, 20, .18);
   --foco:         var(--teal-600);
 
   --acento:        var(--teal-600);
   --acento-fuerte: var(--teal-700);
-  --acento-tenue:  color-mix(in srgb, var(--teal-600) 8%, var(--panel));
+  --acento-tenue:  color-mix(in srgb, var(--teal-600) 9%, var(--panel));
   --sobre-acento:  var(--hueso);
 
   --logo-origen:  var(--grafito);
   --logo-migrado: var(--teal-500);
+
+  --ficha:       var(--divisoria);
+  --ficha-borde: rgba(245, 242, 237, .12);
 
   /* En claro los semánticos bajan para tener contraste sobre hueso. */
   --negativo: #A82E2F;
@@ -152,5 +169,71 @@
   --warn-fondo: color-mix(in srgb, var(--atencion) 11%, var(--panel));
   --mal-fondo:  color-mix(in srgb, var(--negativo) 11%, var(--panel));
 
+  --sticker-propio: var(--grafito);
+  --sticker-falta:  var(--neutral-500);
+
   color-scheme: light;
+}
+
+/* ============================================================
+   La ficha: adentro rige la paleta del tema opuesto.
+
+   En oscuro la ficha es cartulina, así que su texto, sus bordes y sus estados
+   son los del claro; en claro es grafito, y son los del oscuro. Va en un
+   bloque aparte y no repetido en cada componente: un botón, un aviso o un
+   número en atención que caiga en la ficha se lee solo.
+   ============================================================ */
+
+.ficha, .step.activo {
+  --panel:      var(--cartulina);
+  --panel-alto: #E0DBD2;
+  --borde:       rgba(20, 20, 20, .14);
+  --borde-suave: rgba(20, 20, 20, .07);
+  --borde-control:       var(--neutral-500);
+  --borde-control-hover: var(--neutral-600);
+  --primario:       var(--grafito);
+  --primario-hover: var(--neutral-800);
+  --sobre-primario: var(--hueso);
+  --texto:        var(--grafito);
+  --texto-2:      var(--neutral-700);
+  --texto-3:      var(--neutral-600);
+  --texto-acento: var(--teal-700);
+  --linea-fuerte: rgba(20, 20, 20, .2);
+  --foco:         var(--teal-600);
+  --acento:        var(--teal-600);
+  --acento-fuerte: var(--teal-700);
+  --acento-tenue:  color-mix(in srgb, var(--teal-600) 10%, var(--cartulina));
+  --sobre-acento:  var(--hueso);
+  --negativo: #A82E2F;
+  --atencion: #7E5500;
+  --positivo: #2C6539;
+  --sticker-propio: var(--grafito);
+  color-scheme: light;
+}
+
+[data-theme="claro"] .ficha, [data-theme="claro"] .step.activo {
+  --panel:      var(--divisoria);
+  --panel-alto: #282725;
+  --borde:       rgba(245, 242, 237, .12);
+  --borde-suave: rgba(245, 242, 237, .06);
+  --borde-control:       var(--neutral-500);
+  --borde-control-hover: var(--neutral-400);
+  --primario:       var(--hueso);
+  --primario-hover: #FFFFFF;
+  --sobre-primario: var(--grafito);
+  --texto:        var(--hueso);
+  --texto-2:      var(--neutral-300);
+  --texto-3:      var(--neutral-400);
+  --texto-acento: var(--teal-300);
+  --linea-fuerte: rgba(245, 242, 237, .18);
+  --foco:         var(--teal-300);
+  --acento:        var(--teal-400);
+  --acento-fuerte: var(--teal-300);
+  --acento-tenue:  color-mix(in srgb, var(--teal-400) 14%, var(--divisoria));
+  --sobre-acento:  var(--grafito);
+  --negativo: #EB6F68;
+  --atencion: #E1A536;
+  --positivo: #60AC6D;
+  --sticker-propio: var(--hueso);
+  color-scheme: dark;
 }
