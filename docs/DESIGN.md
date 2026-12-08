@@ -1,90 +1,112 @@
 ---
 name: Migrador de Catálogos
-description: Una batea de disquería que se está inventariando. Cada release es una ficha y cada código lleva un sticker que dice qué tan seguro está.
+description: La certeza es luz. Un código confirmado está encendido, uno de una sola fuente está tenue y uno que falta está apagado.
 colors:
+  negro-0: "#08090A"
+  negro-1: "#0E0F10"
   grafito: "#141414"
-  hueso: "#F5F2ED"
-  cartulina: "#EAE6DE"
-  divisoria: "#1C1B1A"
+  negro-3: "#1B1C1C"
+  negro-4: "#242525"
+  blanco: "#F2F3F1"
+  blanco-pleno: "#FFFFFF"
   teal-300: "#8CC2C0"
   teal-400: "#5DA09E"
   teal-500: "#387F7E"
   teal-600: "#206969"
   teal-700: "#155251"
-  panel-oscuro: "#1E1D1B"
-  panel-alto-oscuro: "#292826"
-  lienzo-claro: "#E2DDD3"
-  panel-alto-claro: "#ECE8E0"
-  neutral-300: "#B4B1AB"
-  neutral-400: "#94928D"
-  neutral-500: "#767471"
-  neutral-600: "#5C5B58"
-  neutral-700: "#434240"
+  gris-300: "#B3B4B0"
+  gris-400: "#8F908C"
+  gris-600: "#5A5B57"
+  gris-700: "#444542"
+  borde-control-oscuro: "#6E6F6B"
+  borde-control-claro: "#7A7B77"
+  lienzo-claro: "#ECEDEA"
+  panel-alto-claro: "#F4F5F2"
+  vidrio-oscuro: "rgba(242, 243, 241, 0.045)"
+  vidrio-claro: "rgba(255, 255, 255, 0.7)"
   negativo-oscuro: "#EB6F68"
   atencion-oscuro: "#E1A536"
   positivo-oscuro: "#60AC6D"
   negativo-claro: "#A82E2F"
   atencion-claro: "#7E5500"
   positivo-claro: "#2C6539"
-  mal-fondo-oscuro: "#3B2826"
-  warn-fondo-oscuro: "#39301F"
-  ok-fondo-oscuro: "#273126"
-  mal-fondo-claro: "#EDDCD8"
-  warn-fondo-claro: "#E8E1D3"
-  ok-fondo-claro: "#DFE2D9"
+  mal-fondo-oscuro: "#30201F"
+  warn-fondo-oscuro: "#2F2718"
+  ok-fondo-oscuro: "#1E2820"
+  mal-fondo-claro: "#F6EAEA"
+  warn-fondo-claro: "#F2EEE6"
+  ok-fondo-claro: "#EAF0EB"
 typography:
   display:
-    fontFamily: "Public Sans, system-ui, -apple-system, sans-serif"
+    fontFamily: "Funnel Display, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "56px"
-    fontWeight: 800
-    lineHeight: 0.98
-    letterSpacing: "-0.035em"
+    fontWeight: 300
+    lineHeight: 1.02
+    letterSpacing: "-0.03em"
   display-entrada:
-    fontFamily: "Public Sans, system-ui, -apple-system, sans-serif"
+    fontFamily: "Funnel Display, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "64px"
-    fontWeight: 800
-    lineHeight: 0.98
-    letterSpacing: "-0.035em"
-  numeral:
-    fontFamily: "Public Sans, system-ui, -apple-system, sans-serif"
+    fontWeight: 300
+    lineHeight: 1.02
+    letterSpacing: "-0.03em"
+  display-corto:
+    fontFamily: "Funnel Display, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "44px"
-    fontWeight: 800
-    lineHeight: 0.92
-    letterSpacing: "-0.04em"
+    fontWeight: 300
+    lineHeight: 1.05
+    letterSpacing: "-0.03em"
+  numeral:
+    fontFamily: "Doto, Martian Mono, ui-monospace, monospace"
+    fontSize: "56px"
+    fontWeight: 900
+    lineHeight: 1
+    letterSpacing: "0.01em"
+    fontFeature: "tnum"
+  numeral-chico:
+    fontFamily: "Doto, Martian Mono, ui-monospace, monospace"
+    fontSize: "32px"
+    fontWeight: 900
+    lineHeight: 1
     fontFeature: "tnum"
   headline:
-    fontFamily: "Public Sans, system-ui, -apple-system, sans-serif"
-    fontSize: "17px"
-    fontWeight: 700
+    fontFamily: "Funnel Sans, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "18px"
+    fontWeight: 500
     lineHeight: 1.25
-    letterSpacing: "-0.01em"
+    letterSpacing: "-0.015em"
+  title:
+    fontFamily: "Funnel Sans, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "15px"
+    fontWeight: 500
+    lineHeight: 1.2
+    letterSpacing: "-0.015em"
   body:
-    fontFamily: "Public Sans, system-ui, -apple-system, sans-serif"
+    fontFamily: "Funnel Sans, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "15px"
     fontWeight: 400
     lineHeight: 1.55
   ui:
-    fontFamily: "Public Sans, system-ui, -apple-system, sans-serif"
+    fontFamily: "Funnel Sans, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "14px"
     fontWeight: 400
     lineHeight: 1.45
     fontFeature: "tnum"
   label:
-    fontFamily: "Public Sans, system-ui, -apple-system, sans-serif"
+    fontFamily: "Martian Mono, ui-monospace, Cascadia Mono, Consolas, monospace"
     fontSize: "11px"
-    fontWeight: 600
-    letterSpacing: "0.08em"
+    fontWeight: 500
+    letterSpacing: "0.04em"
   code:
-    fontFamily: "DM Mono, ui-monospace, Cascadia Mono, Consolas, monospace"
-    fontSize: "13px"
+    fontFamily: "Martian Mono, ui-monospace, Cascadia Mono, Consolas, monospace"
+    fontSize: "12px"
     fontWeight: 400
     fontFeature: "tnum"
 rounded:
-  casilla: "5px"
-  control: "10px"
-  panel: "16px"
-  ficha: "22px"
-  pill: "999px"
+  casilla: "6px"
+  control: "12px"
+  panel: "18px"
+  escenario: "26px"
+  marca: "999px"
 spacing:
   e-1: "4px"
   e-2: "8px"
@@ -96,72 +118,101 @@ spacing:
   e-10: "64px"
 components:
   button-primary:
-    backgroundColor: "{colors.hueso}"
-    textColor: "{colors.grafito}"
+    backgroundColor: "{colors.blanco}"
+    textColor: "{colors.negro-0}"
     typography: "{typography.ui}"
-    rounded: "{rounded.pill}"
+    rounded: "{rounded.marca}"
     padding: "0 24px"
-    height: "38px"
+    height: "40px"
   button-primary-hover:
-    backgroundColor: "#FFFFFF"
-    textColor: "{colors.grafito}"
+    backgroundColor: "{colors.blanco-pleno}"
+    textColor: "{colors.negro-0}"
+  button-primary-claro:
+    backgroundColor: "{colors.negro-0}"
+    textColor: "{colors.blanco}"
+  button-primary-claro-hover:
+    backgroundColor: "{colors.negro-4}"
+    textColor: "{colors.blanco}"
   button-secondary:
-    backgroundColor: "transparent"
-    textColor: "{colors.hueso}"
-    rounded: "{rounded.pill}"
+    backgroundColor: "{colors.vidrio-oscuro}"
+    textColor: "{colors.blanco}"
+    rounded: "{rounded.marca}"
     padding: "0 24px"
-    height: "38px"
+    height: "40px"
   button-ghost:
     backgroundColor: "transparent"
-    textColor: "{colors.neutral-300}"
-    rounded: "{rounded.pill}"
+    textColor: "{colors.gris-300}"
+    rounded: "{rounded.marca}"
     padding: "0 16px"
-    height: "38px"
+    height: "40px"
+  button-danger:
+    backgroundColor: "{colors.mal-fondo-oscuro}"
+    textColor: "{colors.negativo-oscuro}"
+    rounded: "{rounded.marca}"
+    padding: "0 24px"
+    height: "40px"
   input:
-    backgroundColor: "{colors.panel-oscuro}"
-    textColor: "{colors.hueso}"
+    backgroundColor: "{colors.grafito}"
+    textColor: "{colors.blanco}"
     typography: "{typography.ui}"
     rounded: "{rounded.control}"
     padding: "0 16px"
-    height: "38px"
-  ficha:
-    backgroundColor: "{colors.cartulina}"
-    textColor: "{colors.grafito}"
-    rounded: "{rounded.ficha}"
-    padding: "34px 40px 32px"
+    height: "40px"
+  capsula:
+    backgroundColor: "{colors.vidrio-oscuro}"
+    textColor: "{colors.blanco}"
+    rounded: "{rounded.marca}"
+    padding: "7px 7px 7px 24px"
+    height: "64px"
+  escenario:
+    backgroundColor: "{colors.negro-0}"
+    textColor: "{colors.blanco}"
+    rounded: "{rounded.escenario}"
+    padding: "52px 52px 44px"
+  lectura:
+    backgroundColor: "{colors.vidrio-oscuro}"
+    textColor: "{colors.blanco}"
+    typography: "{typography.numeral}"
+    rounded: "{rounded.panel}"
+    padding: "16px 24px 24px"
   seccion:
-    backgroundColor: "{colors.panel-oscuro}"
-    textColor: "{colors.hueso}"
+    backgroundColor: "{colors.grafito}"
+    textColor: "{colors.blanco}"
     rounded: "{rounded.panel}"
     padding: "24px"
-  step-activo:
-    backgroundColor: "{colors.cartulina}"
-    textColor: "{colors.grafito}"
+  paso-activo:
+    backgroundColor: "{colors.vidrio-oscuro}"
+    textColor: "{colors.blanco}"
     typography: "{typography.label}"
-    rounded: "{rounded.pill}"
-    height: "36px"
+    rounded: "{rounded.marca}"
+    padding: "0 12px"
+    height: "32px"
+  badge-ok:
+    backgroundColor: "{colors.ok-fondo-oscuro}"
+    textColor: "{colors.positivo-oscuro}"
+    rounded: "{rounded.marca}"
+    padding: "0 10px 0 9px"
+    height: "24px"
   badge-warn:
     backgroundColor: "{colors.warn-fondo-oscuro}"
     textColor: "{colors.atencion-oscuro}"
-    rounded: "{rounded.pill}"
-    padding: "0 10px 0 8px"
+    rounded: "{rounded.marca}"
+    padding: "0 10px 0 9px"
     height: "24px"
   badge-danger:
     backgroundColor: "{colors.mal-fondo-oscuro}"
     textColor: "{colors.negativo-oscuro}"
-    rounded: "{rounded.pill}"
-    padding: "0 10px 0 8px"
+    rounded: "{rounded.marca}"
+    padding: "0 10px 0 9px"
     height: "24px"
-  badge-ok:
-    backgroundColor: "{colors.ok-fondo-oscuro}"
-    textColor: "{colors.positivo-oscuro}"
-    rounded: "{rounded.pill}"
-    padding: "0 10px 0 8px"
-    height: "24px"
+  punto-encendido:
+    backgroundColor: "{colors.teal-300}"
+    rounded: "{rounded.marca}"
+    size: "8px"
   barra-accion:
-    backgroundColor: "{colors.panel-oscuro}"
-    rounded: "{rounded.pill}"
-    padding: "12px 12px 12px 24px"
+    backgroundColor: "{colors.grafito}"
+    rounded: "{rounded.marca}"
+    padding: "8px 8px 8px 24px"
 ---
 
 # Migrador de Catálogos — mundo visual
@@ -170,315 +221,344 @@ components:
 
 Decisiones durables. Lo que el producto es y no cambia está en `PRODUCT.md`.
 Los valores de arriba son la fuente normativa; salen de `app/web/tokens/` y de
-`app/web/app.css` tal como quedaron construidos. Este texto explica por qué.
+`app/web/app.css` tal como quedaron construidos. Este texto explica dónde y por
+qué se usan.
 
-De la marca queda lo que importa: **grafito, hueso y la rampa teal**. Todo lo
-demás se decide acá.
+De la marca quedan los negros y la rampa teal. Todo lo demás se decide acá.
 
 ## Overview
 
-**Creative North Star: "La batea de disquería"**
+**Creative North Star: "La certeza es luz"**
 
-El catálogo es una batea que se está inventariando. Cada release es una ficha,
-y cada código lleva un sticker de precio que dice qué tan seguro está. Lo que
-reemplaza este mundo es el tablero oscuro de herramienta para desarrolladores
-que la app era antes: lienzo casi negro, tarjetas de hairline, rótulos en mono y
-un solo acento. Eso se veía igual que cualquier otra herramienta.
+Un código confirmado está encendido, uno que salió de una sola fuente está
+tenue y uno que falta está apagado. El catálogo entero se lee como puntos de
+luz sobre negro: de un vistazo se ve dónde está lo firme y dónde están los
+huecos. Esta dirección reemplaza a la anterior (la batea de cartulina, con
+fichas, stickers y rayado), que se descartó por genérica, y tampoco vuelve al
+tablero oscuro de líneas finas con un solo acento.
 
-Tres gestos lo sostienen, y ninguno es decorativo.
-
-**La ficha.** El encabezado de cada vista es una ficha de cartulina, la
-divisoria de la batea: un campo pleno, de canto blando, a todo el ancho. En
-oscuro es cartulina hueso sobre el mostrador grafito; en claro se invierte a
-grafito, como una divisoria oscura en una batea clara. Lo grande vive ahí: el
-titular en 800 apretado y los numerales de las lecturas.
-
-**El sticker.** Cada código lleva un punto. Lleno es confirmado, rayado a 45° es
-que salió de una sola fuente (en ámbar si la coincidencia fue dudosa), del color
-del texto es que lo cargaste vos, y un aro vacío es lo que falta. Va uno por
-tema bajo el título de cada fila, y el mismo vocabulario se repite a escala de
-catálogo en las lecturas de la ficha, en los chips de estado y en las etiquetas
-de evidencia. Es la firma de la app.
-
-**La batea.** La tabla y las secciones son tarjetas grafito de canto blando
-sobre un mostrador con una trama de puntos, que es el semitono del logo. Se
-separan del mostrador por un escalón de relleno.
+Cada vista abre con un **escenario**: un panel negro, negro también en el tema
+claro, con una luz teal desenfocada que cambia de lugar según el paso, una
+trama de semitono que la recoge y un grano fino. Encima flotan instrumentos de
+**vidrio** con numerales en una tipografía de matriz de puntos. Abajo, la
+**matriz del catálogo**: una columna por lanzamiento y un punto por tema. Debajo
+del escenario la interfaz de trabajo es sobria: tabla, filtros, avisos, en
+paneles grafito.
 
 **Oscuro por defecto**, porque la app se abre de noche para migrar un catálogo
-entero. El claro existe completo y se elige desde la cabecera.
+entero. El claro existe completo y se elige desde la cabecera; en él la página
+es clara y el escenario sigue negro, como una pantalla encendida sobre un
+escritorio.
 
 **Key Characteristics:**
-- Ficha de cartulina en cada cabecera de vista, con la paleta del tema opuesto adentro.
-- Un sticker por código: lleno, rayado, del color del texto o aro vacío.
-- Public Sans 800 apretada para titulares y numerales; DM Mono sólo para códigos.
-- Radios blandos (10, 16, 22) y píldora para todo lo que es botón o sticker.
-- Un único elemento con sombra: el dock de acción que flota al pie.
+- Un escenario negro por vista, con luz teal difusa, semitono y grano.
+- Tres estados de luz para cada código: encendido, tenue (punto dentro de un aro) y apagado.
+- Instrumentos de vidrio con numerales en Doto; títulos en Funnel Display 300.
+- Formas blandas (12, 18, 26) y píldora para todo lo que es botón, punto o estado.
+- Movimiento con Motion al cambiar de vista; nada se mueve con `prefers-reduced-motion`.
 
 ## Colors
 
-Cálido y de pocos tonos: grafito, hueso, una cartulina apenas bajada, el teal
-como color de sticker y tres semánticos que bajan de tono en el claro.
+Negros fríos en escalones chicos, un blanco apenas cálido, la rampa teal como
+única luz y tres semánticos que bajan de tono en el claro.
 
 ### Primary
-- **Teal de sticker** (`teal-400` en oscuro, `teal-600` en claro y adentro de la
-  ficha del tema oscuro, que es clara): el acento. Es el sticker confirmado, el numeral de
-  la pestaña activa, la casilla marcada, la tira de progreso y el tinte de lo
-  que está elegido. `teal-300` es el foco y el texto de los links en oscuro;
-  `teal-700`, en claro.
+- **Teal encendido** (`teal-300` sobre negro; `teal-600` en claro fuera del
+  escenario): la luz. Es el punto de un código confirmado, el arco del anillo,
+  la tira de marcas, la casilla marcada, el número del paso activo y el relleno
+  de la barra de progreso. Lleva halo (`rgba(93, 160, 158, .55)` en oscuro).
+- **Teal de base** (`teal-400`): el acento de los controles, el foco de los
+  campos y la mitad migrada del logo. `teal-300` es además el texto de los links
+  y el anillo de foco en oscuro; `teal-700`, en claro.
+- **Teal tenue** (`teal-500`): el punto de lo que salió de una sola fuente.
+  Mide 4,3 a 1 sobre el negro del escenario y 4,0 sobre el lienzo claro.
 
 ### Neutral
-- **Grafito** (`grafito`): el mostrador en oscuro, el texto en claro, y el
-  relleno del botón principal en claro.
-- **Hueso** (`hueso`): el texto en oscuro, la batea en claro, y el botón
-  principal en oscuro. El primario no es de color: es el extremo de la
-  pantalla, lo más claro en oscuro y lo más oscuro en claro.
-- **Cartulina** (`cartulina`): la ficha en oscuro. Es el hueso apenas bajado; a
-  pleno, de noche y a todo el ancho, encandilaba.
-- **Divisoria** (`divisoria`): la ficha en claro.
-- **Batea y su alto** (`panel-oscuro` y `panel-alto-oscuro`; en claro hueso y
-  `panel-alto-claro`): las tarjetas, y el hover o la banda de una fila.
-- **Mostrador claro** (`lienzo-claro`): el hueso bajado que va debajo de todo en
-  el tema claro.
-- **Neutrales cálidos**: el texto secundario es el 300 en oscuro y el 700 en
-  claro; el terciario, el 400 y el 600. El 500 queda para el borde de los
-  controles y el aro del sticker que falta.
+- **Negro de escenario** (`negro-0`): el fondo del escenario en los dos temas y
+  el texto del botón principal en oscuro.
+- **Lienzo, panel y panel alto** (`negro-1`, `grafito`, `negro-3`; en claro
+  `lienzo-claro`, `blanco-pleno` y `panel-alto-claro`): el fondo de la página,
+  las secciones y el hover o la fila de detalle.
+- **Blanco** (`blanco`): el texto en oscuro y el botón principal. El principal
+  no es de color: es lo más claro de una pantalla negra.
+- **Grises fríos** (`gris-300` y `gris-400` para el texto secundario y
+  terciario en oscuro; `gris-700` y `gris-600` en claro).
+- **Borde de control** (`borde-control-oscuro`, `borde-control-claro`): el
+  borde de un campo o una casilla, que dice «acá se escribe». Da 3 a 1 contra
+  cualquier superficie.
+- **Vidrio** (`vidrio-oscuro`, `vidrio-claro`): el relleno translúcido de las
+  lecturas, la cápsula del link, los secundarios y el paso activo.
 
 ### Semánticos
-- **Negativo, atención y positivo** (`negativo-oscuro`, `atencion-oscuro`,
-  `positivo-oscuro`; en claro bajan a sus versiones `-claro` para tener
-  contraste sobre hueso). Cada estado se escribe con su color saturado sobre su
-  propio relleno, que es el mismo semántico mezclado al 14% en la batea (11% en
-  claro).
+- **Negativo, atención y positivo** (`-oscuro`; en claro bajan a sus versiones
+  `-claro` para tener contraste sobre blanco). Cada estado se escribe con su
+  color sobre su propio relleno, que es el mismo semántico mezclado al 13% con
+  el panel (10% en claro).
 
 ### Named Rules
-**La regla de la ficha invertida.** Adentro de la ficha y de la pestaña activa
-rige la paleta del tema opuesto: texto, bordes, primario, acento y estados se
-vuelven a declarar en un solo bloque de `colors.css`. Un botón, un aviso o un
-número en atención que caiga en la ficha se lee solo, sin una regla por
-componente.
+**La regla de la luz.** Sólo el teal emite luz, y el halo va sólo en lo
+confirmado y en el botón principal al pasar el puntero. Lo que está mal o pide
+atención se dice con color, rojo o ámbar, sin halo, para que la luz siga
+significando «confirmado».
 
-**La regla del sticker.** El teal es color de sticker y de pestaña, no de
-superficie. No pinta fondos grandes; tiñe, como mucho, al 7% la fila elegida y
-al 12% la opción elegida.
+**La regla del escenario negro.** El escenario es negro en los dos temas.
+`colors.css` vuelve a declarar adentro los roles del oscuro (texto, bordes,
+primario, luz, estados) en un solo bloque, y cualquier componente que caiga en
+el escenario se lee sin una regla aparte.
 
 **La regla medida.** Todo lo que lleva texto se midió, y
 `tests/test_contraste.py` lo vuelve a medir sobre `colors.css` en cada corrida.
-El peor par de la interfaz es un estado sobre su propio relleno: 4,6 en oscuro
-(el negativo) y 5,0 en claro (la atención), los dos por encima del 4,5 de AA.
-Los neutrales 500 quedaron afuera de los roles de texto porque daban 3,6 y 3,7.
-El borde de un control, que dice «acá se escribe», llega a 3 a 1 contra
-cualquier superficie (WCAG 1.4.11).
+El peor par de la interfaz es un estado sobre su propio relleno: 5,2 en oscuro
+(el negativo) y 5,7 en claro (la atención), los dos por encima del 4,5 de AA.
+Adentro del escenario, texto, estados y acento llegan a 4,5 sobre el negro y
+sobre sus paneles también con la página en claro.
 
 ## Typography
 
-**Display Font:** Public Sans 800 (con system-ui)
-**Body Font:** Public Sans 400 y 500 (con system-ui)
-**Label/Mono Font:** DM Mono 400 y 500, sólo para códigos
+**Display Font:** Funnel Display 300 (con system-ui)
+**Body Font:** Funnel Sans 400 y 500 (con system-ui)
+**Label/Mono Font:** Martian Mono, para rótulos en mayúscula y códigos
+**Numeral Font:** Doto, para los numerales de las lecturas
 
-**Character:** Una grotesca neutra que en 800 y apretada es la letra de una
-ficha divisoria o de una etiqueta de casete, lo que se ve de lejos; en 400 es la
-interfaz. La mono es para lo que se compara de un renglón al otro sin leerlo
-entero.
+**Character:** Funnel en dos cortes: liviana y apretada para los títulos, abierta
+para leer en chico. Martian Mono es ancha y técnica, como la rotulación de un
+instrumento. Doto es una matriz de puntos: los números se dibujan con la misma
+luz que la matriz del catálogo y que el logo.
 
-Las dos familias son SIL Open Font License 1.1 y viajan adentro del ejecutable:
-Public Sans variable (300 a 800) y DM Mono 400 y 500, en woff2 y en el
-subconjunto latin. No hay CDN: la CSP de la app no permite pedidos externos, y
-tiene que verse igual sin internet.
+Las cuatro familias son SIL Open Font License 1.1 y viajan adentro del
+ejecutable en woff2 (latin y latin-ext; Doto sólo latin). No hay CDN: la CSP de
+la app no permite pedidos externos y tiene que verse igual sin internet. Las
+licencias están en `build/terceros/FUNNEL-LICENCIA.txt`,
+`MARTIANMONO-LICENCIA.txt` y `DOTO-LICENCIA.txt`.
 
 ### Hierarchy
-- **Título de vista** (800, 56 px, interlineado 0,98, tracking −0,035em): el
-  titular de la ficha. En la primera pantalla sube a 64 px. Con la ventana por
-  debajo de 900 px baja a 38.
-- **Numeral** (800, 44 px, 0,92, −0,04em, cifras tabulares): la lectura de la
-  ficha, como «391/424». El divisor va a la mitad del tamaño, en 500 y en el
-  texto terciario. Baja a 34 en ventana angosta.
-- **Título de sección** (700, 17 px, 1,25, −0,01em).
-- **Cuerpo** (400, 15 px, 1,55): los párrafos, a una medida de 62ch (80ch en lo
+- **Título de vista** (Funnel Display 300, 56 px, 1,02, −0,03em): el `h1` del
+  escenario, a una medida de 15ch. En la primera pantalla sube a 64 px; en las
+  vistas cortas, como `h2`, es de 44 px. Por debajo de 900 px baja a 40 (44 la
+  entrada).
+- **Numeral** (Doto 900, 56 px, interlineado 1, cifras tabulares): la lectura de
+  un instrumento. En la lista de lecturas va a 32 px; en el centro del anillo, a
+  46. El divisor («/27», «%») va aparte en Martian Mono de 16 a 18 px y en el
+  texto terciario, porque el signo en Doto es una mancha.
+- **Título de sección** (Funnel Sans 500, 18 px, 1,25, −0,015em).
+- **Título de bloque** (Funnel Sans 500, 15 px, 1,2).
+- **Cuerpo** (Funnel Sans 400, 15 px, 1,55): los párrafos, a 62ch (78ch en lo
   ancho).
-- **Interfaz** (400, 14 px, 1,45): controles, celdas, avisos. Todo el body usa
-  cifras tabulares.
-- **Rótulo** (600, 11 px, tracking 0,08em, versalitas): cabeceras de tabla,
-  rótulos de campo y de lectura, pestañas de paso, el tipo de producto y la
-  evidencia. Un rótulo no es un dato, y por eso dejó de ir en mono.
-- **Código** (DM Mono 400, 13 px): ISRC, UPC, años, duraciones, el log y los
-  códigos de idioma.
+- **Interfaz** (Funnel Sans 400, 14 px, 1,45): controles, celdas, avisos. Todo
+  el body usa cifras tabulares.
+- **Rótulo** (Martian Mono 500, 11 px, tracking 0,04em, mayúsculas): cabeceras
+  de tabla, rótulos de campo y de lectura, los pasos de la cabecera.
+- **Código** (Martian Mono 400, 12 px): ISRC, UPC, años, duraciones, el log. En
+  medio de una frase baja a 0,84em, porque Martian tiene el ojo más alto que
+  Funnel.
 
 ### Named Rules
-**La regla del código.** DM Mono es sólo para lo que es un código o se compara
-en columna como un código. Un número que se cuenta (reproducciones, cantidades,
-el resto de una tira) va en Public Sans con cifras tabulares.
+**La regla de las cuatro voces.** Funnel para leer, Martian Mono para nombrar y
+comparar, Doto para contar. Un valor no es un rótulo: el tipo de lanzamiento,
+la evidencia de un código y «sin ISRC» van en sans con su mayúscula normal.
 
-**La regla del peso.** La jerarquía sale del peso y la escala juntos: un titular
-de 56 en 800 contra una interfaz de 14 en 400. Lo grande se aprieta; lo chico en
-versalitas se abre.
-
-**El inglés es más corto que el castellano**, casi siempre. Ninguna medida se
-calculó contra el largo del texto: los botones y las pestañas crecen con su
-contenido y los rótulos no se truncan.
+**La regla de la escala.** La jerarquía la da el tamaño, no el peso: un título
+de 56 en 300 contra una interfaz de 14 en 400. Lo grande se aprieta; el rótulo
+en mono se abre.
 
 ## Layout
 
-Base de 4 (`e-1` a `e-10`). El aire grande va entre bloques, donde comunica
-(32 entre secciones, 24 adentro de una sección); la densidad queda adentro de la
-tabla, donde se trabaja: filas de 60 px, celdas con 12 de relleno.
+Base de 4 (`e-1` a `e-10`). El aire grande va en el escenario, donde está la
+luz (52 px de relleno, 32 entre texto y lecturas); la densidad queda en la
+tabla, donde se trabaja: filas de 64 px y celdas con 12 de relleno.
 
-La app ocupa la ventana y no la desborda: cabecera de 68 px y pie fijos, y el
-scroll pasa adentro de `main`. El contenido va en un contenedor de 1280 px con
-32 de margen lateral; lo que se lee, en 720.
+La app ocupa la ventana: cabecera de 64 px y pie fijos, y el scroll pasa
+adentro de `main`. El contenido va en un contenedor de 1320 px con 28 de margen
+lateral; lo que se lee, en 720.
 
-La ficha del catálogo es una grilla de dos columnas: lo que se dice a la
-izquierda (el titular y el resumen), las lecturas a la derecha. Cada lectura es
-un instrumento: el rótulo, un punteado de guía, el numeral y la barra de
-stickers.
+El escenario es una grilla: el texto a la izquierda y, si hay lecturas, una
+columna de 360 a 520 px a la derecha. En el catálogo esa columna es el anillo
+junto a dos instrumentos apilados (ISRC y UPC). Al pie del escenario, de lado a
+lado, va lo que necesita el ancho entero: la matriz o el progreso. La luz se
+mueve de lugar según la vista (`--luz-x`, `--luz-y`).
 
-Es una app de escritorio: el ancho baja porque alguien achicó la ventana.
-- **Por debajo de 1080 px** la ficha se apila y las lecturas van de a dos.
-- **Por debajo de 900 px** la cabecera se parte en dos renglones, la ficha pasa
-  a radio de 16, las lecturas van de a una y la tabla sigue siendo una tabla que
-  scrollea en horizontal (mínimo 860 px).
-- **Por debajo de 600 px** el dock esconde el resumen y sus botones se achican
-  a un renglón, y las pestañas inactivas muestran sólo su numeral.
+La matriz reparte el ancho del escenario entre los lanzamientos: el punto mide
+`clamp(5px, 420px / columnas, 14px)` y una columna corta en 24 temas.
+
+Es una app de escritorio; el ancho baja porque alguien achicó la ventana.
+- **Por debajo de 1100 px** las lecturas pasan abajo del texto.
+- **Por debajo de 900 px** la cabecera se parte en dos renglones, el escenario
+  pasa a radio de 18, el dock deja de ser píldora y la tabla scrollea en
+  horizontal (mínimo 860 px).
+- **Por debajo de 600 px** el anillo y los instrumentos se apilan, la cápsula
+  del link se parte en campo y botón, y los pasos inactivos muestran sólo su
+  numeral.
 
 ## Elevation & Depth
 
-Plano por defecto. La profundidad la da el relleno, en tres escalones:
-mostrador con trama, batea, y el alto de la batea para el hover y las bandas.
-La ficha es el campo más claro (en oscuro) o el más oscuro (en claro) de la
-pantalla, y por eso se adelanta sin sombra.
+Plano por defecto. La profundidad la dan tres escalones de negro (lienzo,
+panel, panel alto) y el escenario, que es el negro más hondo de la pantalla. Lo
+que está encima de la luz es vidrio: relleno translúcido, un desenfoque de
+fondo de 20 px con saturación 1,4 y un filo de luz arriba (`inset 0 1px 0`).
 
 ### Shadow Vocabulary
-- **El dock** (`0 10px 30px -8px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.25)`; en
-  claro `0 10px 30px -10px rgba(20,20,20,.28), 0 2px 6px rgba(20,20,20,.08)`):
-  la barra de acción que flota pegada al pie del área que scrollea. Con
-  quinientas filas, «Continuar» al final de la tabla quedaba muy abajo.
-
-El halo de foco de los campos (3 px de acento al 22%) y el trazo interior de los
-stickers rayados son anillos, no elevación.
+- **El dock** (`inset 0 1px 0 var(--vidrio-brillo), 0 20px 50px -18px rgba(0,0,0,.8), 0 2px 8px rgba(0,0,0,.3)`;
+  en claro `0 20px 40px -20px rgba(14,15,16,.35), 0 2px 8px rgba(14,15,16,.06)`):
+  la barra de acción que flota pegada al pie del área que scrollea.
+- **El halo** (`0 0 8px 1px` en el punto, `0 0 9px 1px` en la matriz,
+  `drop-shadow(0 0 6px)` en el arco; el principal al pasar el puntero
+  `0 0 0 4px` de teal al 22% y `0 10px 32px -8px` de halo): no es elevación, es
+  la luz de lo confirmado.
 
 ### Named Rules
-**La regla de lo que flota.** Sólo lleva sombra lo que flota de verdad, y hoy
-eso es el dock. Nada más se despega del mostrador.
+**La regla de lo que flota.** Sólo lleva sombra de caída lo que flota de
+verdad, y hoy eso es el dock. El resto es vidrio o es luz.
 
 ## Shapes
 
-Radios blandos, como el canto de una ficha o de una etiqueta: **10 px** en
-controles, **16 px** en tarjetas, avisos, opciones y el log, **22 px** en la
-ficha de cada vista. Lo que es botón o sticker es píldora del todo: botones,
-pestañas de paso, chips de estado, el segmentado, el dock. Los stickers son
-círculos de 9 px; en la barra de catálogo, tramos cortados en marcas de 3 px.
+Formas blandas y grandes, como una pantalla: **6 px** la casilla, **12 px** los
+campos, **18 px** paneles, lecturas, avisos y el log, **26 px** el escenario.
+Lo que es una luz es redondo del todo: botones, pasos, estados, la cápsula del
+link, el segmentado, el dock y los puntos.
 
-**La trama** es un punto de 1 px cada 22 px sobre el mostrador, el mismo
-semitono del logo. Le da escala al vacío cuando una vista tiene poco contenido.
+**El punto** es la unidad del mundo, en tres formas:
+- **Encendido:** círculo lleno de teal con halo.
+- **Tenue:** un punto chico dentro de un aro, los dos en `teal-500`. No es sólo
+  otro tono: se distingue de lo encendido y de lo apagado también sin ver el
+  color, y mide más de 3 a 1 contra lo que tiene detrás.
+- **Apagado:** un aro vacío en el color del borde de control.
 
-**El punteado de guía** une el rótulo con el valor en cada lectura, como en un
-formulario técnico.
+Hay dos más: del color del texto si el código lo cargaste vos, y ámbar al 55 o
+60% si la coincidencia fue dudosa.
+
+**La tira de marcas** es la misma luz a escala: tramos del ancho de lo que
+cuentan, cortados en marcas de 3 px cada 6. La barra de progreso es una fila de
+puntos de 12 px.
+
+**El semitono** es un punto de 1 px cada 12 px, enmascarado alrededor de la
+luz. **El grano** es ruido fractal al 12% en `soft-light`.
 
 ## Components
 
 ### Buttons
-Píldoras: el canto de un sticker.
-- **Shape:** píldora (999 px), 38 de alto; 46 el grande, 30 el denso.
-- **Primary:** hueso con texto grafito en oscuro, grafito con texto hueso en
-  claro y adentro de la ficha del tema oscuro, en 600. Hover a blanco pleno
-  (oscuro) o a neutral 800 (claro).
-- **Secondary:** transparente, con el borde de control (neutral 500); hover con
-  un 7% del color del texto.
-- **Ghost:** sin borde, texto secundario; hover con el tinte del acento.
+Píldoras; el principal es la luz más clara de la pantalla.
+- **Shape:** píldora, 40 de alto; 52 el grande, 32 el denso. Funnel Sans 500.
+- **Primary:** blanco con texto negro en oscuro y adentro del escenario; negro
+  con texto blanco en la página clara. Al pasar el puntero se enciende: un aro
+  de 4 px de teal al 22% y un halo debajo. Además se deja atraer por el puntero
+  hasta 7 px dentro de un radio de 90 (el Attract Button de Kokonut UI), con un
+  resorte; nunca con el dedo.
+- **Secondary:** vidrio con borde de vidrio; hover con vidrio más denso.
+- **Ghost:** sin borde, texto secundario; hover con vidrio.
 - **Danger:** el relleno negativo con el texto negativo.
-- **Hover / Focus:** 100 ms. Anillo de foco de 2 px en el color de foco,
-  separado 2 px. Al presionar baja 1 px.
+- **Focus:** anillo de 2 px en el color de foco, separado 2 px.
 
-### Chips (stickers de estado)
-- **Style:** píldora de 24 px, sans 600 de 12 px, con su punto de 8 px
-  adelante. El relleno es el semitono del estado; el texto, su color saturado.
-- **El punto habla el vocabulario del sticker:** lleno para lo que está bien,
-  aro vacío para lo que falta o pide atención, rayado para lo que vino de otra
-  fuente (el chip neutro).
+### Chips (estados)
+- **Style:** píldora de 24 px, Funnel Sans 500 de 12 px, con un punto de 6 px
+  adelante. Relleno del estado, texto en su color.
+- **El punto habla el idioma de la luz:** lleno para lo que está bien, aro para
+  lo que pide atención o falta, teal tenue para lo inferido.
 
 ### Cards / Containers
-- **La ficha:** radio de 22, relleno de 34/40/32, paleta del tema opuesto.
-- **La sección:** batea con radio de 16, un borde suave apenas visible, 24 de
-  relleno y una banda de título separada por una línea.
-- **El aviso:** radio de 16. Los de estado son relleno teñido con el texto del
-  tono, sin borde. Lo que sólo informa va plegado en «Cómo se relevó», un
-  renglón con los números en negrita tabular.
+- **El escenario:** negro, radio de 26, relleno de 52/52/44, borde de 1 px.
+  Lleva la luz, el semitono y el grano en capas detrás del contenido.
+- **La lectura** (la Liquid Glass Card de Kokonut UI, portada a HTML y CSS):
+  vidrio, radio de 18, relleno de 16/24/24, con el rótulo en mono, el numeral en
+  Doto y la tira de marcas. Un numeral negativo o en atención toma su color, sin
+  halo; un cero va en el texto terciario.
+- **La sección:** panel grafito, radio de 18, borde suave, 24 de relleno.
+- **El aviso:** radio de 18. Los de estado llevan relleno teñido, borde del
+  mismo tono al 28 o 30% y el texto en el color del estado.
 
 ### Inputs / Fields
-- **Style:** radio de 10, 38 de alto, fondo de batea, borde neutral 500.
-- **Focus:** el borde pasa al acento con un halo de 3 px al 22%.
+- **Style:** radio de 12, 40 de alto, fondo de panel, borde de control.
+- **Focus:** el borde pasa al acento con un halo de 4 px al 20%.
 - **Error / Disabled:** borde negativo; deshabilitado al 60%.
-- **El campo grande** (el link del canal) es de 54 px, radio de 16 y va en mono,
-  porque es una dirección.
-- **La casilla:** 18 px, radio de 5, se llena de acento y el tilde se dibuja en
-  180 ms.
+- **La cápsula del link:** campo y botón en una pieza de vidrio de 64 px, con la
+  dirección en mono. Con el foco, su borde se vuelve una luz que gira (el borde
+  cónico del AI Input de Kokonut UI, hecho con `conic-gradient` y una
+  propiedad `@property` animada, 3,2 s por vuelta).
+- **La casilla:** 18 px, radio de 6, se llena de teal encendido y el tilde se
+  dibuja en 220 ms.
 
 ### Navigation
-- **Las pestañas de paso:** cuatro píldoras de 36 px con el rótulo en
-  versalitas y un numeral de 26 px en 800. La activa es una ficha en miniatura,
-  con la misma paleta invertida y el numeral sobre teal. Las hechas llevan el
-  numeral en teal sobre transparente.
-- **El segmentado** (idioma, filtros): una píldora partida; el tramo activo se
-  invierte al color del texto.
+- **Los pasos:** cuatro marcas en Martian Mono, unidas por un trazo de 16 px,
+  con el número en Doto de 18 px. El activo es una píldora de vidrio con el
+  número en teal encendido; los hechos, con el número en teal de base.
+- **El segmentado** (filtros, idioma, tema): una píldora de vidrio con un
+  indicador del color del principal que se desliza al tramo elegido (las Swipe
+  Tabs de Kokonut UI, movidas con un resorte de Motion). Sin Motion, salta.
 
-### La tira de stickers (firma)
-Un sticker por tema, en el orden del disco, debajo del título de cada fila: se
-ve cuál falta, no sólo cuántos. Hasta 28; lo que sobra se dice como «+N». A
-escala de catálogo, la barra de las lecturas es la misma tira: tramos del ancho
-de lo que cuentan, cortados en marcas como el indicador de una batería, y lo de
-una sola fuente rayado igual que su sticker. Las etiquetas de evidencia junto a
-cada código usan el mismo punto delante de un rótulo en versalitas, y sólo lo
-que hay que mirar lleva color.
+### El anillo
+La cobertura de códigos como dos anillos concéntricos, ISRC afuera y UPC
+adentro (la forma del Ring de Bklit, dibujada en SVG sin React). Cada tramo es
+un arco del largo de lo que cuenta, con 3 px de respiro entre tramos; lo que
+falta queda en la pista. En el centro, el porcentaje de temas con el ISRC
+confirmado, en Doto.
+
+### La matriz del catálogo (firma)
+Una columna por lanzamiento, del más viejo al más nuevo, y un punto por tema,
+encendido, tenue o apagado. El año va abajo sólo cuando cambia. Tocar una
+columna lleva a la fila de ese lanzamiento, que se ilumina un momento en la
+tabla. Lo que sólo salió de Deezer va al 45%. En cada fila de la tabla, la
+misma luz se repite como tira de puntos de 9 px, hasta 28 y «+N».
 
 ### El dock de acción
-Píldora fija al pie del área que scrollea, con la cuenta de lo elegido a la
-izquierda y «Continuar» en primario a la derecha. Es el único elemento con
-sombra.
+Píldora de vidrio fija al pie del área que scrollea, con la cuenta de lo
+elegido a la izquierda y «Continuar» en principal a la derecha.
 
 ### Movimiento
-- **El momento con autoría** es el trabajo largo: la tira de progreso es una
-  tira de marcas que se llena en teal (600 ms por avance), y los tres puntos del
-  logo laten en secuencia al lado (1,1 s, desfasados 0,18 s). Al terminar el
-  latido se apaga, aparece un tilde y la vista cambia. Sólo mientras corre un
-  trabajo.
-- **Lo demás es respuesta**, de 100 a 180 ms: hover, el tilde de la casilla, el
-  detalle que se despliega, la entrada de la vista al cambiar de paso (fundido
-  con 6 px de subida).
-- **`prefers-reduced-motion`** apaga las animaciones y deja las transiciones en
-  100 ms.
+Lo hace Motion (MIT), vendorizado como `app/web/vendor/motion.js` y cargado
+desde un archivo local. Al cambiar de vista:
+- el escenario entra (0,5 s, subiendo 14 px) y sus piezas lo siguen
+  escalonadas cada 0,05 s, con un resorte (rigidez 260, amortiguación 30);
+- los numerales cuentan desde cero hasta su valor, en hasta 1,4 s;
+- los arcos del anillo se dibujan en 1,1 s, uno detrás del otro;
+- las columnas de la matriz se encienden en cascada desde abajo.
+
+En cualquier dibujo, el indicador del segmentado se desliza (resorte 380/32).
+Lo que es estado (hover, foco, el tilde) es CSS: 120 ms para color y borde,
+220 ms para sombras. Mientras corre un trabajo, tres puntos teal laten en
+secuencia (1,1 s, desfasados 0,18 s) y la barra avanza en 700 ms por paso.
+
+**`prefers-reduced-motion`** apaga todo el movimiento: Motion no corre (ni las
+entradas, ni los numerales, ni el imán del botón), las animaciones CSS se
+cortan, y quedan sólo los cambios de estado de 100 ms.
 
 ### Las superficies que no se dibujan
-Se tematizan igual: selección de texto en teal, cursor de escritura, barras de
+Se tematizan igual: selección de texto en acento, cursor de escritura, barras de
 scroll finas, anillo de foco, `accent-color` de los controles nativos y el
 subrayado de los links.
+
+### Créditos
+Nada viene de un CDN y no hay framework. Motion (MIT, licencia en
+`build/terceros/MOTION-LICENCIA.txt`) es el único código de terceros. De Kokonut
+UI se portaron a mano, a HTML, CSS y JavaScript sin React, la Liquid Glass Card,
+el Attract Button, el borde cónico del AI Input y las Swipe Tabs; de Bklit, la
+forma del anillo.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** poné lo grande de cada vista en su ficha: el titular en 800 apretado y
-  las lecturas con su numeral.
-- **Do** marcá cada código con su sticker: lleno, rayado, del color del texto o
-  aro vacío, y nada más.
-- **Do** separá la batea del mostrador por escalón de relleno, con radio de 16.
-- **Do** dejá que lo que cae en la ficha tome la paleta del tema opuesto desde
+- **Do** abrí cada vista con su escenario negro, también en el tema claro, y
+  poné ahí lo grande: el título en Funnel Display 300 y las lecturas en Doto.
+- **Do** marcá cada código con su luz: encendido, tenue (punto dentro de un
+  aro), del color del texto, ámbar dudoso o apagado, y nada más.
+- **Do** dejá que lo que cae en el escenario tome los roles del oscuro desde
   `colors.css`, sin colores propios.
+- **Do** pasá todo movimiento nuevo por `hayMovimiento()`, para que respete
+  `prefers-reduced-motion` y funcione sin Motion.
 - **Do** medí cualquier par de color nuevo con `tests/test_contraste.py`.
 
-### Qué está prohibido en este mundo
-No por dogma, sino porque es lo que hacía que la app se viera igual a cualquier
-otra, o porque rompe el vocabulario que la sostiene.
-
-- **Don't** mono para números que no son códigos: reproducciones, cantidades,
-  cuentas. Van en Public Sans con cifras tabulares.
-- **Don't** puntos genéricos de estado que contradigan el sticker: un punto
-  lleno siempre es confirmado, un aro siempre es lo que falta, el rayado siempre
-  es de una sola fuente.
-- **Don't** volver al lienzo casi negro con tarjetas separadas sólo por un
-  hairline: la batea se separa por relleno.
-- **Don't** caracteres de texto como iconos (flechas, tildes, cruces): los
-  iconos son SVG de trazo, con `currentColor`.
-- **Don't** números de fila rellenos con ceros.
-- **Don't** sombra en nada que no flote. Hoy flota sólo el dock.
-- **Don't** el teal como fondo de superficie, ni degradados de color o brillos.
-  La trama de puntos, el rayado y las marcas son patrón, no degradado.
-- **Don't** versalitas para oraciones: si tiene verbo, va en la letra de leer.
-- **Don't** emojis como iconos.
+### Don't:
+- **Don't** halo, brillo ni `text-shadow` en rojo, ámbar o verde: el negativo y
+  la atención se dicen con color, y la luz es sólo teal.
+- **Don't** distinguir lo tenue sólo por el tono: tiene que cambiar la forma.
+- **Don't** pintar con teal fondos grandes: tiñe la fila elegida al 6% y la
+  matriz, el anillo y la tira son luz, no superficie.
+- **Don't** Martian Mono para cuentas que no son códigos (reproducciones,
+  cantidades) ni para valores como el tipo de lanzamiento: van en Funnel Sans
+  con cifras tabulares.
+- **Don't** mayúsculas en mono para oraciones: el rótulo nombra, no dice.
+- **Don't** sombra de caída en nada que no flote. Hoy flota sólo el dock.
+- **Don't** cargar tipografías, scripts ni componentes desde un CDN, ni sumar
+  un framework para un componente: se porta a mano.
+- **Don't** caracteres de texto ni emojis como iconos: los iconos son SVG de
+  trazo de 1,6 con `currentColor`.
+- **Don't** volver a la batea de cartulina (fichas invertidas, stickers rayados)
+  ni al tablero de líneas finas con un acento.

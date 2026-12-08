@@ -1,34 +1,31 @@
 /* ============================================================
    Paleta, DESIGN.md §3.
 
-   De la marca quedan tres cosas: grafito, hueso y la rampa teal. El mundo es
-   el de una batea de disquería que se está inventariando:
+   Negros y un turquesa. Nada más hace falta, porque el turquesa no se usa
+   como pintura sino como luz: un código confirmado está encendido, uno que
+   salió de una sola fuente está tenue, y lo que falta está apagado. El
+   catálogo entero se lee como una matriz de puntos de luz sobre negro.
 
-     - el mostrador es grafito, con una trama de puntos que es el semitono
-       del logo;
-     - las fichas son cartulina hueso: el encabezado de cada vista es una
-       ficha, y en claro se invierte a grafito, igual que una divisoria oscura
-       en una batea clara;
-     - el teal es el color de los stickers y de la pestaña del paso activo.
-       Un punto lleno es un código confirmado, el rayado es uno que salió de
-       una sola fuente, y un aro vacío es lo que falta.
-
-   La ficha vuelve a declarar los roles de texto, borde y estado (más abajo):
-   adentro de ella rige la paleta del tema opuesto, así cualquier componente
-   que caiga sobre la cartulina se lee sin una regla aparte.
+   Los negros van en escalones chicos y fríos: el lienzo, el panel (el
+   grafito de siempre) y el panel alto. El escenario de cada vista es negro
+   siempre, también en el tema claro: es la pantalla donde se ve la luz.
 
    Todo lo que lleva texto se midió, y tests/test_contraste.py lo vuelve a medir
    en cada corrida: el peor par de la interfaz es un estado sobre su propio
-   relleno, y da 4,6 en oscuro (el negativo) y 5,0 en claro (la atención), los
+   relleno, y da 5,2 en oscuro (el negativo) y 5,7 en claro (la atención), los
    dos por encima del 4,5 de AA.
    ============================================================ */
 
 :root {
-  /* ---- Marca ---- */
+  /* ---- Negros ---- */
+  --negro-0: #08090A;
+  --negro-1: #0E0F10;
   --grafito: #141414;
-  --hueso:   #F5F2ED;
+  --negro-3: #1B1C1C;
+  --negro-4: #242525;
+  --blanco:  #F2F3F1;
 
-  /* ---- Rampa teal ---- */
+  /* ---- El turquesa ---- */
   --teal-50:  #E9F7F6;
   --teal-100: #D2EDEC;
   --teal-200: #B4DCDB;
@@ -40,200 +37,168 @@
   --teal-800: #0D3B3A;
   --teal-900: #0A2929;
 
-  /* ---- Neutrales cálidos ---- */
-  --neutral-0:   #F5F2ED;
-  --neutral-50:  #EDEBE6;
-  --neutral-100: #E1DED8;
-  --neutral-200: #CFCCC6;
-  --neutral-300: #B4B1AB;
-  --neutral-400: #94928D;
-  --neutral-500: #767471;
-  --neutral-600: #5C5B58;
-  --neutral-700: #434240;
-  --neutral-800: #2C2B2A;
-  --neutral-900: #141414;
-
-  /* La cartulina: el hueso apenas bajado. A pleno, de noche y a todo el ancho,
-     encandilaba; así sigue siendo lo más claro de la pantalla sin ser blanco. */
-  --cartulina:   #EAE6DE;
-  /* La divisoria oscura del tema claro. */
-  --divisoria:   #1C1B1A;
+  /* ---- Grises fríos ---- */
+  --gris-200: #D5D6D3;
+  --gris-300: #B3B4B0;
+  --gris-400: #8F908C;
+  --gris-500: #72736F;
+  --gris-600: #5A5B57;
+  --gris-700: #444542;
 
   /* ============================================================
      Roles: modo oscuro, el de por defecto.
      ============================================================ */
 
-  /* El mostrador es el grafito de la marca. La batea (la tabla, cada
-     sección) se separa de él por un escalón de relleno, no por un hairline:
-     con el lienzo casi negro y tarjetas de borde, la app volvía a ser el
-     tablero oscuro que este mundo reemplaza. */
-  --lienzo:     var(--grafito);
-  --panel:      #1E1D1B;
-  --panel-alto: #292826;
-  --trama:      rgba(245, 242, 237, .075);
+  --lienzo:     var(--negro-1);
+  --panel:      var(--grafito);
+  --panel-alto: var(--negro-3);
+  --escenario:  var(--negro-0);
 
-  --borde:       rgba(245, 242, 237, .11);
-  --borde-suave: rgba(245, 242, 237, .055);
-  /* El borde de un control no es decoración: dice «acá se escribe» o «esto se
-     marca». WCAG 1.4.11 le pide 3 a 1 contra lo que tiene al lado. */
-  --borde-control:       var(--neutral-500);
-  --borde-control-hover: var(--neutral-400);
+  /* El vidrio: lo que flota sobre la luz deja pasar un poco de ella. */
+  --vidrio:        rgba(242, 243, 241, .045);
+  --vidrio-fuerte: rgba(242, 243, 241, .08);
+  --vidrio-borde:  rgba(242, 243, 241, .10);
+  --vidrio-brillo: rgba(242, 243, 241, .07);
 
-  /* El botón principal es lo más claro de la pantalla: la misma cartulina de
-     las fichas. */
-  --primario:       var(--hueso);
+  --borde:       rgba(242, 243, 241, .09);
+  --borde-suave: rgba(242, 243, 241, .05);
+  /* El borde de un control dice «acá se escribe» o «esto se marca»: WCAG
+     1.4.11 le pide 3 a 1 contra lo que tiene al lado. */
+  --borde-control:       #6E6F6B;
+  --borde-control-hover: var(--gris-400);
+
+  /* El principal es blanco: lo más claro de una pantalla negra. */
+  --primario:       var(--blanco);
   --primario-hover: #FFFFFF;
-  --sobre-primario: var(--grafito);
+  --sobre-primario: var(--negro-0);
 
-  --texto:        var(--hueso);
-  --texto-2:      var(--neutral-300);
-  --texto-3:      var(--neutral-400);   /* el 500 daba 3,6 y quedó afuera */
+  --texto:        var(--blanco);
+  --texto-2:      var(--gris-300);
+  --texto-3:      var(--gris-400);
   --texto-acento: var(--teal-300);
 
-  --linea-fuerte: rgba(245, 242, 237, .16);
+  --linea-fuerte: rgba(242, 243, 241, .18);
   --foco:         var(--teal-300);
+
+  /* La luz: el turquesa encendido, su halo y su versión tenue. */
+  --luz:       var(--teal-400);
+  --luz-viva:  var(--teal-300);
+  --luz-halo:  rgba(93, 160, 158, .55);
+  --luz-tenue: var(--teal-500);   /* 4,3:1 sobre el negro del escenario */
+  --apagado:   rgba(242, 243, 241, .16);
 
   --acento:        var(--teal-400);
   --acento-fuerte: var(--teal-300);
   --acento-tenue:  color-mix(in srgb, var(--teal-400) 12%, var(--panel));
-  --sobre-acento:  var(--grafito);
+  --sobre-acento:  var(--negro-0);
 
-  --logo-origen:  var(--hueso);
+  --logo-origen:  var(--blanco);
   --logo-migrado: var(--teal-400);
-
-  /* La ficha y lo que va encima. */
-  --ficha:         var(--cartulina);
-  --ficha-borde:   rgba(20, 20, 20, .14);
 
   /* ---- Semánticos ---- */
   --negativo: #EB6F68;
   --atencion: #E1A536;
   --positivo: #60AC6D;
 
-  /* El relleno de un estado: el propio semántico mezclado en la superficie. */
-  --ok-fondo:   color-mix(in srgb, var(--positivo) 14%, var(--panel));
-  --warn-fondo: color-mix(in srgb, var(--atencion) 14%, var(--panel));
-  --mal-fondo:  color-mix(in srgb, var(--negativo) 14%, var(--panel));
-
-  /* ---- Stickers ---- */
-  --sticker-ok:    var(--acento);
-  --sticker-propio: var(--hueso);
-  --sticker-dudoso: var(--atencion);
-  --sticker-falta: var(--neutral-500);
+  --ok-fondo:   color-mix(in srgb, var(--positivo) 13%, var(--panel));
+  --warn-fondo: color-mix(in srgb, var(--atencion) 13%, var(--panel));
+  --mal-fondo:  color-mix(in srgb, var(--negativo) 13%, var(--panel));
 
   color-scheme: dark;
 }
 
 [data-theme="claro"] {
-  /* El mostrador claro es hueso bajado, la batea es hueso pleno, y la ficha de
-     cada vista se invierte a grafito: la divisoria oscura de una batea clara. */
-  --lienzo:     #E2DDD3;
-  --panel:      var(--hueso);
-  --panel-alto: #ECE8E0;
-  --trama:      rgba(20, 20, 20, .085);
+  --lienzo:     #ECEDEA;
+  --panel:      #FFFFFF;
+  --panel-alto: #F4F5F2;
 
-  --borde:       rgba(20, 20, 20, .13);
-  --borde-suave: rgba(20, 20, 20, .065);
-  --borde-control:       var(--neutral-500);
-  --borde-control-hover: var(--neutral-600);
+  --vidrio:        rgba(255, 255, 255, .7);
+  --vidrio-fuerte: rgba(255, 255, 255, .85);
+  --vidrio-borde:  rgba(14, 15, 16, .09);
+  --vidrio-brillo: rgba(255, 255, 255, .9);
 
-  --primario:       var(--grafito);
-  --primario-hover: var(--neutral-800);
-  --sobre-primario: var(--hueso);
+  --borde:       rgba(14, 15, 16, .10);
+  --borde-suave: rgba(14, 15, 16, .06);
+  --borde-control:       #7A7B77;
+  --borde-control-hover: var(--gris-600);
 
-  --texto:        var(--grafito);
-  --texto-2:      var(--neutral-700);
-  --texto-3:      var(--neutral-600);   /* el 500 daba 3,7 y quedó afuera */
+  --primario:       var(--negro-0);
+  --primario-hover: var(--negro-4);
+  --sobre-primario: var(--blanco);
+
+  --texto:        var(--negro-1);
+  --texto-2:      var(--gris-700);
+  --texto-3:      var(--gris-600);
   --texto-acento: var(--teal-700);
 
-  --linea-fuerte: rgba(20, 20, 20, .18);
+  --linea-fuerte: rgba(14, 15, 16, .2);
   --foco:         var(--teal-600);
+
+  --luz:       var(--teal-500);
+  --luz-viva:  var(--teal-600);
+  --luz-halo:  rgba(56, 127, 126, .35);
+  --luz-tenue: var(--teal-500);   /* 3,9:1 sobre el lienzo claro */
+  --apagado:   rgba(14, 15, 16, .2);
 
   --acento:        var(--teal-600);
   --acento-fuerte: var(--teal-700);
-  --acento-tenue:  color-mix(in srgb, var(--teal-600) 9%, var(--panel));
-  --sobre-acento:  var(--hueso);
+  --acento-tenue:  color-mix(in srgb, var(--teal-600) 8%, var(--panel));
+  --sobre-acento:  var(--blanco);
 
-  --logo-origen:  var(--grafito);
+  --logo-origen:  var(--negro-1);
   --logo-migrado: var(--teal-500);
 
-  --ficha:       var(--divisoria);
-  --ficha-borde: rgba(245, 242, 237, .12);
-
-  /* En claro los semánticos bajan para tener contraste sobre hueso. */
   --negativo: #A82E2F;
   --atencion: #7E5500;
   --positivo: #2C6539;
 
-  --ok-fondo:   color-mix(in srgb, var(--positivo) 11%, var(--panel));
-  --warn-fondo: color-mix(in srgb, var(--atencion) 11%, var(--panel));
-  --mal-fondo:  color-mix(in srgb, var(--negativo) 11%, var(--panel));
-
-  --sticker-propio: var(--grafito);
-  --sticker-falta:  var(--neutral-500);
+  --ok-fondo:   color-mix(in srgb, var(--positivo) 10%, var(--panel));
+  --warn-fondo: color-mix(in srgb, var(--atencion) 10%, var(--panel));
+  --mal-fondo:  color-mix(in srgb, var(--negativo) 10%, var(--panel));
 
   color-scheme: light;
 }
 
 /* ============================================================
-   La ficha: adentro rige la paleta del tema opuesto.
+   El escenario: negro siempre.
 
-   En oscuro la ficha es cartulina, así que su texto, sus bordes y sus estados
-   son los del claro; en claro es grafito, y son los del oscuro. Va en un
-   bloque aparte y no repetido en cada componente: un botón, un aviso o un
-   número en atención que caiga en la ficha se lee solo.
+   Es la cabecera de cada vista, donde se ve la luz. En el tema claro la
+   página es clara y el escenario sigue negro, como una pantalla encendida
+   sobre un escritorio: por eso vuelve a declarar los roles del oscuro, y
+   cualquier componente que caiga adentro se lee sin una regla aparte.
    ============================================================ */
 
-.ficha, .step.activo {
-  --panel:      var(--cartulina);
-  --panel-alto: #E0DBD2;
-  --borde:       rgba(20, 20, 20, .14);
-  --borde-suave: rgba(20, 20, 20, .07);
-  --borde-control:       var(--neutral-500);
-  --borde-control-hover: var(--neutral-600);
-  --primario:       var(--grafito);
-  --primario-hover: var(--neutral-800);
-  --sobre-primario: var(--hueso);
-  --texto:        var(--grafito);
-  --texto-2:      var(--neutral-700);
-  --texto-3:      var(--neutral-600);
-  --texto-acento: var(--teal-700);
-  --linea-fuerte: rgba(20, 20, 20, .2);
-  --foco:         var(--teal-600);
-  --acento:        var(--teal-600);
-  --acento-fuerte: var(--teal-700);
-  --acento-tenue:  color-mix(in srgb, var(--teal-600) 10%, var(--cartulina));
-  --sobre-acento:  var(--hueso);
-  --negativo: #A82E2F;
-  --atencion: #7E5500;
-  --positivo: #2C6539;
-  --sticker-propio: var(--grafito);
-  color-scheme: light;
-}
-
-[data-theme="claro"] .ficha, [data-theme="claro"] .step.activo {
-  --panel:      var(--divisoria);
-  --panel-alto: #282725;
-  --borde:       rgba(245, 242, 237, .12);
-  --borde-suave: rgba(245, 242, 237, .06);
-  --borde-control:       var(--neutral-500);
-  --borde-control-hover: var(--neutral-400);
-  --primario:       var(--hueso);
+.escenario {
+  --panel:      var(--grafito);
+  --panel-alto: var(--negro-3);
+  --vidrio:        rgba(242, 243, 241, .045);
+  --vidrio-fuerte: rgba(242, 243, 241, .08);
+  --vidrio-borde:  rgba(242, 243, 241, .10);
+  --vidrio-brillo: rgba(242, 243, 241, .07);
+  --borde:       rgba(242, 243, 241, .09);
+  --borde-suave: rgba(242, 243, 241, .05);
+  --borde-control:       #6E6F6B;
+  --borde-control-hover: var(--gris-400);
+  --primario:       var(--blanco);
   --primario-hover: #FFFFFF;
-  --sobre-primario: var(--grafito);
-  --texto:        var(--hueso);
-  --texto-2:      var(--neutral-300);
-  --texto-3:      var(--neutral-400);
+  --sobre-primario: var(--negro-0);
+  --texto:        var(--blanco);
+  --texto-2:      var(--gris-300);
+  --texto-3:      var(--gris-400);
   --texto-acento: var(--teal-300);
-  --linea-fuerte: rgba(245, 242, 237, .18);
+  --linea-fuerte: rgba(242, 243, 241, .18);
   --foco:         var(--teal-300);
+  --luz:       var(--teal-400);
+  --luz-viva:  var(--teal-300);
+  --luz-halo:  rgba(93, 160, 158, .55);
+  --luz-tenue: var(--teal-500);   /* 4,3:1 sobre el negro del escenario */
+  --apagado:   rgba(242, 243, 241, .16);
   --acento:        var(--teal-400);
   --acento-fuerte: var(--teal-300);
-  --acento-tenue:  color-mix(in srgb, var(--teal-400) 14%, var(--divisoria));
-  --sobre-acento:  var(--grafito);
+  --acento-tenue:  color-mix(in srgb, var(--teal-400) 12%, var(--grafito));
+  --sobre-acento:  var(--negro-0);
   --negativo: #EB6F68;
   --atencion: #E1A536;
   --positivo: #60AC6D;
-  --sticker-propio: var(--hueso);
   color-scheme: dark;
 }

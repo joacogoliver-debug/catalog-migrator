@@ -200,7 +200,7 @@ async function cierreDelTrabajo() {
   const b = $('#bloque-progreso');
   if (!b || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   b.classList.add('listo');
-  const pct = $('#progreso-pct'); if (pct) pct.textContent = '100%';
+  const pct = $('#progreso-pct'); if (pct) pct.innerHTML = porcentaje(1);
   const barra = $('.barra-fill'); if (barra) barra.style.transform = 'scaleX(1)';
   await new Promise((r) => setTimeout(r, 500));
 }
@@ -483,7 +483,105 @@ function render() {
   }
   if (cambioDeVista) enfocarTitulo();
   else devolverFoco(foco);
+  coreografia(cambioDeVista);
 }
+
+/* ------------------------------------------------------------ movimiento */
+
+/** Si hay Motion y nadie pidió menos movimiento. Sin Motion (los tests, o un
+ *  archivo que no cargó) la interfaz anda igual, sólo que quieta. */
+function hayMovimiento() {
+  return typeof Motion !== 'undefined'
+    && !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+/** Lo que se mueve después de cada dibujo. Al cambiar de vista: el escenario
+ *  entra, los numerales cuentan hasta su valor, los anillos se dibujan y los
+ *  puntos de la matriz se encienden en cascada, del más viejo al más nuevo.
+ *  En cualquier dibujo: el indicador del filtro se desliza al tramo elegido. */
+let indicadorPrevio = null;
+function coreografia(cambioDeVista) {
+  const cont = pantalla();
+  if (!cont || !cont.querySelector) return;
+  moverIndicador(cont);
+  if (!cambioDeVista || !hayMovimiento()) return;
+  const { animate, stagger } = Motion;
+  const resorte = { type: 'spring', stiffness: 260, damping: 30 };
+
+  const escena = cont.querySelector('.escenario');
+  if (escena) {
+    animate(escena, { opacity: [0, 1], y: [14, 0] }, { duration: .5, ease: [.16, 1, .3, 1] });
+    const piezas = escena.querySelectorAll('.escenario-texto > *, .lectura-ficha, .anillo');
+    animate(piezas, { opacity: [0, 1], y: [10, 0] }, { delay: stagger(.05, { startDelay: .08 }), ...resorte });
+  }
+  const resto = [...cont.querySelectorAll('.vista > :not(.escenario)')];
+  if (resto.length) animate(resto, { opacity: [0, 1], y: [12, 0] }, { delay: stagger(.06, { startDelay: .22 }), duration: .45, ease: [.16, 1, .3, 1] });
+
+  // Los numerales cuentan desde cero, en el idioma de la app.
+  cont.querySelectorAll('.numeral[data-contar]').forEach((el) => {
+    const fin = Number(el.dataset.contar) || 0;
+    const resto = el.querySelector('.numeral-de');
+    const cola = resto ? resto.outerHTML : '';
+    animate(0, fin, { duration: Math.min(1.4, .5 + fin / 900), ease: [.16, 1, .3, 1],
+      onUpdate: (v) => { el.innerHTML = num(Math.round(v)) + cola; } });
+  });
+
+  // Los arcos del anillo se dibujan.
+  cont.querySelectorAll('.anillo .arco').forEach((arco, i) => {
+    const largo = Number(arco.dataset.largo) || 0;
+    const total = arco.getAttribute('stroke-dasharray').split(' ')[1];
+    animate(0, largo, { delay: .15 + i * .08, duration: 1.1, ease: [.16, 1, .3, 1],
+      onUpdate: (v) => arco.setAttribute('stroke-dasharray', `${v.toFixed(2)} ${total}`) });
+  });
+
+  // La matriz se enciende por columnas: cada lanzamiento después del anterior.
+  const columnas = cont.querySelectorAll('.matriz .columna');
+  if (columnas.length) {
+    animate(columnas, { opacity: [0, 1], scaleY: [.4, 1] },
+      { delay: stagger(Math.min(.03, 1.2 / columnas.length), { startDelay: .3 }), duration: .5, ease: [.16, 1, .3, 1] });
+  }
+}
+
+/** El indicador del segmentado: se ubica bajo el tramo activo y, si se
+ *  cambió de tramo, viaja desde donde estaba (las Swipe Tabs de Kokonut UI). */
+function moverIndicador(cont) {
+  const grupo = cont.querySelector('.segmented .indicador');
+  if (!grupo) { indicadorPrevio = null; return; }
+  const seg = grupo.parentElement;
+  const activo = seg.querySelector('button.activo');
+  if (!activo || !activo.offsetWidth) return;
+  const destino = { x: activo.offsetLeft, w: activo.offsetWidth };
+  const desde = indicadorPrevio || destino;
+  grupo.style.width = destino.w + 'px';
+  grupo.style.transform = `translateX(${destino.x}px)`;
+  if (hayMovimiento() && (desde.x !== destino.x || desde.w !== destino.w)) {
+    Motion.animate(grupo, { x: [desde.x, destino.x], width: [desde.w + 'px', destino.w + 'px'] },
+      { type: 'spring', stiffness: 380, damping: 32 });
+  }
+  indicadorPrevio = destino;
+}
+
+/* El botón principal atrae al puntero (el Attract Button de Kokonut UI):
+   dentro de un radio chico se corre unos píxeles hacia él, con un resorte, y
+   vuelve al salir. Es la única respuesta que no es de un clic. */
+const IMAN = { radio: 90, maximo: 7 };
+let imanActivo = null;
+document.addEventListener('pointermove', (ev) => {
+  if (!hayMovimiento() || ev.pointerType === 'touch') return;
+  const boton = ev.target.closest && ev.target.closest('.btn-primary:not(:disabled)');
+  if (imanActivo && imanActivo !== boton) {
+    Motion.animate(imanActivo, { x: 0, y: 0 }, { type: 'spring', stiffness: 300, damping: 18 });
+    imanActivo = null;
+  }
+  if (!boton) return;
+  const r = boton.getBoundingClientRect();
+  const dx = ev.clientX - (r.left + r.width / 2), dy = ev.clientY - (r.top + r.height / 2);
+  const d = Math.hypot(dx, dy) || 1;
+  const fuerza = Math.min(1, IMAN.radio / Math.max(d, IMAN.radio));
+  imanActivo = boton;
+  Motion.animate(boton, { x: (dx / d) * Math.min(d / 6, IMAN.maximo) * fuerza, y: (dy / d) * Math.min(d / 6, IMAN.maximo) * fuerza },
+    { type: 'spring', stiffness: 300, damping: 18 });
+});
 
 /** En un cambio de pantalla el foco va al título nuevo. Si no, queda en el
  *  botón que ya no existe, el navegador lo manda al principio de la página, y
@@ -552,15 +650,39 @@ function mostrarFatal(e) {
   } catch (_) { /* no queda nada por hacer */ }
 }
 
-function vistaFatal() {
-  return `<div class="card">
-    <div class="card-head ficha">
-      <h2>${esc(T('fatal.titulo'))}</h2>
-      <p>${esc(T('fatal.detalle'))}</p>
+/* ------------------------------------------------------------ el escenario */
+
+/** La cabecera de cada vista: una pantalla negra con su luz. El título y lo
+ *  que lo acompaña a la izquierda; las lecturas, si las hay, a la derecha; y
+ *  al pie, de lado a lado, lo que necesite el ancho entero (la matriz del
+ *  catálogo, el progreso). Es negro también en el tema claro. */
+// El avance en números de matriz de puntos; el signo va aparte, en mono,
+// porque el % de Doto es una mancha. Sólo entra un entero: nada que escapar.
+function porcentaje(fraccion) {
+  if (!fraccion) return '';
+  return `${Math.round(fraccion * 100)}<span class="numeral-de">%</span>`;
+}
+
+function escenario({ titulo, cuerpo = '', lado = '', abajo = '', clase = '', nivel = 'h1' }) {
+  return `
+  <section class="escenario ${clase}">
+    <div class="escenario-luz" aria-hidden="true"></div>
+    <div class="escenario-grilla">
+      <div class="escenario-texto"><${nivel}>${titulo}</${nivel}>${cuerpo}</div>
+      ${lado ? `<div class="escenario-lado">${lado}</div>` : ''}
     </div>
-    ${alerta('danger', 'error', `<span class="mono">${esc(S.fatal)}</span>`)}
-    <div class="row mt-5">
-      <button class="btn btn-primary" data-accion="recargar">${esc(T('fatal.reiniciar'))}</button>
+    ${abajo ? `<div class="escenario-abajo">${abajo}</div>` : ''}
+  </section>`;
+}
+
+function vistaFatal() {
+  return `<div class="vista">
+    ${escenario({ nivel: 'h2', clase: 'escenario-corto', titulo: esc(T('fatal.titulo')), cuerpo: `<p class="bajada">${esc(T('fatal.detalle'))}</p>` })}
+    <div class="debajo card-hero">
+      ${alerta('danger', 'error', `<span class="mono">${esc(S.fatal)}</span>`)}
+      <div class="row mt-5">
+        <button class="btn btn-primary" data-accion="recargar">${esc(T('fatal.reiniciar'))}</button>
+      </div>
     </div>
   </div>`;
 }
@@ -568,14 +690,13 @@ function vistaFatal() {
 /* Esqueleto con la forma del contenido que viene, en vez de un spinner
    centrado (§7). */
 function vistaEsqueleto() {
-  return `<div class="card" aria-busy="true">
-    <div class="esqueleto esq-ficha"></div>
-    <div class="card-hero">
+  return `<div class="vista" aria-busy="true">
+    <div class="esqueleto esq-escenario"></div>
+    <div class="debajo card-hero">
       <div class="esqueleto esq-etiqueta"></div>
       <div class="esqueleto esq-campo"></div>
       <div class="esqueleto esq-linea"></div>
       <div class="esqueleto esq-linea-corta"></div>
-      <div class="esqueleto esq-boton"></div>
     </div>
   </div>`;
 }
@@ -601,25 +722,26 @@ function textoTerminos() {
 
 function vistaTerminos(primeraVez) {
   if (primeraVez) {
-    return `<div class="card doc fade">
-      <div class="doc-head ficha"><h2>${esc(T('terminos.titulo'))}</h2></div>
-      <p class="muted mb-5">${esc(T('terminos.bajada'))}</p>
-      ${textoTerminos()}
-      <div class="row mt-6">
-        <button class="btn btn-primary btn-lg" data-accion="aceptar-terminos">${esc(T('terminos.aceptar'))}</button>
+    return `<div class="vista fade">
+      ${escenario({ nivel: 'h2', clase: 'escenario-corto', titulo: esc(T('terminos.titulo')), cuerpo: `<p class="bajada">${esc(T('terminos.bajada'))}</p>` })}
+      <div class="debajo doc">
+        ${textoTerminos()}
+        <div class="row mt-6">
+          <button class="btn btn-primary btn-lg" data-accion="aceptar-terminos">${esc(T('terminos.aceptar'))}</button>
+        </div>
+        <p class="small muted mt-3">${esc(T('terminos.si_no'))}</p>
       </div>
-      <p class="small muted mt-3">${esc(T('terminos.si_no'))}</p>
     </div>`;
   }
 
-  return `<div class="card doc fade">
-    <div class="doc-head ficha">
-      <h2>${esc(T('terminos.titulo'))}</h2>
-      <button class="btn btn-secondary btn-sm a-la-derecha" data-accion="cerrar-vista">${esc(T('comun.volver'))}</button>
-    </div>
-    ${textoTerminos()}
-    <div class="row mt-6">
-      <button class="btn btn-secondary" data-accion="cerrar-vista">${esc(T('comun.volver'))}</button>
+  return `<div class="vista fade">
+    ${escenario({ nivel: 'h2', clase: 'escenario-corto', titulo: esc(T('terminos.titulo')),
+      cuerpo: `<div class="row mt-5"><button class="btn btn-secondary btn-sm" data-accion="cerrar-vista">${esc(T('comun.volver'))}</button></div>` })}
+    <div class="debajo doc">
+      ${textoTerminos()}
+      <div class="row mt-6">
+        <button class="btn btn-secondary" data-accion="cerrar-vista">${esc(T('comun.volver'))}</button>
+      </div>
     </div>
   </div>`;
 }
@@ -630,12 +752,10 @@ function vistaClave() {
   const puedeVolver = !!(S.config && S.config.tiene_clave);
 
   return `
-  <div class="card fade">
-    <div class="card-head ficha">
-      <h1>${esc(T(puedeVolver ? 'clave.titulo_propia' : 'clave.titulo'))}</h1>
-      <p>${esc(T(puedeVolver ? 'clave.bajada_propia' : 'clave.bajada'))}</p>
-    </div>
-    <div class="card-hero">
+  <div class="vista fade">
+    ${escenario({ clase: 'escenario-corto', titulo: esc(T(puedeVolver ? 'clave.titulo_propia' : 'clave.titulo')),
+      cuerpo: `<p class="bajada">${esc(T(puedeVolver ? 'clave.bajada_propia' : 'clave.bajada'))}</p>` })}
+    <div class="debajo card-hero">
 
     ${alerta('', 'llave', `
       <strong>${esc(T('clave.como_titulo'))}</strong>
@@ -696,53 +816,43 @@ function avisoClaveIncluida() {
 
 function vistaPaso1() {
   const corriendo = S.ocupado;
-  // La ficha es la etiqueta de la primera pantalla: la pregunta a la izquierda
-  // y, a la derecha, lo que hace falta para contestarla. Lo demás (el consejo
-  // del Topic, la clave compartida, abrir un relevamiento guardado) va debajo,
-  // sobre el mostrador.
-  return `
-  <div class="card fade">
-    <div class="card-head ficha ficha-entrada">
-      <div class="ficha-texto">
-        <h1>${esc(T('paso1.titulo'))}</h1>
-        <p>${T('paso1.bajada')}</p>
+  // La pregunta, el link y el botón, en el escenario: es lo único que hace
+  // falta para empezar. Lo demás (el consejo del Topic, la clave compartida,
+  // abrir un relevamiento guardado) va debajo.
+  const cuerpo = `
+    <p class="bajada">${T('paso1.bajada')}</p>
+    <div class="field campo-link">
+      <label for="url">${esc(T('paso1.rotulo_link'))}</label>
+      <div class="capsula${S.errorCampo ? ' error' : ''}">
+        <input class="input input-capsula" id="url" type="url" spellcheck="false"
+               placeholder="https://www.youtube.com/channel/UC…" value="${esc(S.url)}"
+               ${S.errorCampo ? 'aria-invalid="true" aria-describedby="url-error"' : ''}
+               ${corriendo ? 'disabled' : ''} />
+        ${corriendo ? '' : `<button class="btn btn-primary" data-accion="relevar">${esc(T('paso1.relevar'))}${ico('derecha')}</button>`}
       </div>
-
-      <div class="ficha-form">
-        <div class="field">
-          <label for="url">${esc(T('paso1.rotulo_link'))}</label>
-          <input class="input input-lg${S.errorCampo ? ' error' : ''}" id="url" type="url" spellcheck="false"
-                 placeholder="https://www.youtube.com/channel/UC…" value="${esc(S.url)}"
-                 ${S.errorCampo ? 'aria-invalid="true" aria-describedby="url-error"' : ''}
-                 ${corriendo ? 'disabled' : ''} />
-          ${S.errorCampo
-            ? `<span class="hint hint-error" id="url-error">${esc(S.errorCampo)}</span>`
-            : `<span class="hint">${T('paso1.ayuda_link')}</span>`}
-        </div>
-
-        <label class="check mt-4">
-          <input type="checkbox" id="con-codigos" aria-labelledby="con-codigos-l" ${S.conCodigos ? 'checked' : ''} ${corriendo ? 'disabled' : ''} />
-          <span class="check-texto">
-            <strong id="con-codigos-l">${esc(T('paso1.codigos_titulo'))}</strong>
-            <span class="sub">${esc(T('paso1.codigos_detalle'))}</span>
-          </span>
-        </label>
-
-        ${corriendo ? '' : `
-          <div class="row mt-5">
-            <button class="btn btn-primary btn-lg" data-accion="relevar">${esc(T('paso1.relevar'))}</button>
-          </div>`}
-      </div>
+      ${S.errorCampo
+        ? `<span class="hint hint-error" id="url-error">${esc(S.errorCampo)}</span>`
+        : `<span class="hint">${T('paso1.ayuda_link')}</span>`}
     </div>
+    <label class="check opcion-codigos">
+      <input type="checkbox" id="con-codigos" aria-labelledby="con-codigos-l" ${S.conCodigos ? 'checked' : ''} ${corriendo ? 'disabled' : ''} />
+      <span class="check-texto">
+        <strong id="con-codigos-l">${esc(T('paso1.codigos_titulo'))}</strong>
+        <span class="sub">${esc(T('paso1.codigos_detalle'))}</span>
+      </span>
+    </label>
+    ${corriendo ? bloqueProgreso() : ''}`;
 
-    <div class="card-hero">
+  return `
+  <div class="vista fade">
+    ${escenario({ clase: 'escenario-entrada', titulo: esc(T('paso1.titulo')), cuerpo })}
+
+    <div class="debajo card-hero">
       ${bloqueError(T('paso1.error_titulo'))}
-
-      ${corriendo ? bloqueProgreso() : ''}
 
       ${S.catalogo && !corriendo ? alerta('', 'info', `
         ${T('paso1.ya_relevado', { artista: `<strong>${esc(S.catalogo.artista)}</strong>` })}
-        <div class="row mt-3"><button class="btn btn-ghost btn-sm" data-accion="volver-2">${esc(T('paso1.volver_catalogo'))}</button></div>`) : ''}
+        <div class="row mt-3"><button class="btn btn-secondary btn-sm" data-accion="volver-2">${esc(T('paso1.volver_catalogo'))}</button></div>`) : ''}
 
       ${alerta('', 'info', `
         <strong>${esc(T('paso1.topic_titulo'))}</strong>
@@ -780,7 +890,7 @@ function bloqueProgreso(conCancelar = true) {
     <div class="row mb-3">
       <span class="latido" aria-hidden="true"><i></i><i></i><i></i></span>${ico('ok', 'ico-listo')}
       <strong id="progreso-mensaje" aria-live="polite">${esc(j.mensaje || T('progreso.trabajando'))}</strong>
-      <span class="muted small mono" id="progreso-pct">${j.progreso ? Math.round(j.progreso * 100) + '%' : ''}</span>
+      <span class="muted small mono" id="progreso-pct">${porcentaje(j.progreso)}</span>
       ${conCancelar ? `<button class="btn btn-secondary btn-sm a-la-derecha" data-accion="cancelar">${esc(T('comun.cancelar'))}</button>` : ''}
     </div>
     ${conBarra ? `
@@ -1009,26 +1119,21 @@ function vistaPaso2() {
   const sel = seleccionados();
   const r = c.resumen;
 
+  const cuerpo = `
+    <p class="bajada">${esc(T('paso2.bajada'))}</p>
+    <p class="lectura">
+      ${T('paso2.resumen', {
+        productos: cuenta('comun.n_productos', r.products, `<span class="n">${num(r.products)}</span>`),
+        tracks: cuenta('comun.n_tracks', r.tracks, `<span class="n">${num(r.tracks)}</span>`),
+        views: `<span class="n">${num(r.views)}</span>`,
+      })}
+    </p>
+    ${lecturaEvidencia()}
+    <div class="row mt-5"><button class="btn btn-secondary btn-sm" data-accion="volver-1">${esc(T('paso2.otro_artista'))}</button></div>`;
+
   return `
-  <div class="fade">
-    <div class="card">
-      <div class="card-head ficha ficha-catalogo">
-        <div class="ficha-texto">
-          <h1>${esc(c.artista)}</h1>
-          <p>${esc(T('paso2.bajada'))}</p>
-          <p class="lectura">
-            ${T('paso2.resumen', {
-              productos: cuenta('comun.n_productos', r.products, `<span class="n">${num(r.products)}</span>`),
-              tracks: cuenta('comun.n_tracks', r.tracks, `<span class="n">${num(r.tracks)}</span>`),
-              views: `<span class="n">${num(r.views)}</span>`,
-            })}
-          </p>
-          ${lecturaEvidencia()}
-          <button class="btn btn-secondary btn-sm ficha-accion" data-accion="volver-1">${esc(T('paso2.otro_artista'))}</button>
-        </div>
-        ${lecturasDelCatalogo(c)}
-      </div>
-    </div>
+  <div class="vista fade">
+    ${escenario({ clase: 'escenario-catalogo', titulo: esc(c.artista), cuerpo, lado: lecturasDelCatalogo(c), abajo: matrizDelCatalogo(c.productos) })}
 
     ${avisoCanal()}
 
@@ -1042,6 +1147,7 @@ function vistaPaso2() {
 
       <div class="row row-wrap mb-4">
         <div class="segmented" role="group" aria-label="${esc(T('paso2.aria_filtro'))}">
+          <span class="indicador" aria-hidden="true"></span>
           <button class="${S.filtro.modo === 'manual' ? 'activo' : ''}" aria-pressed="${S.filtro.modo === 'manual'}" data-modo="manual">${esc(T('paso2.filtro_todos'))}</button>
           <button class="${S.filtro.modo === 'fechas' ? 'activo' : ''}" aria-pressed="${S.filtro.modo === 'fechas'}" data-modo="fechas">${esc(T('paso2.filtro_anio'))}</button>
           <button class="${S.filtro.modo === 'distribuidora' ? 'activo' : ''}" aria-pressed="${S.filtro.modo === 'distribuidora'}" data-modo="distribuidora">${esc(T('paso2.filtro_distrib'))}</button>
@@ -1332,17 +1438,17 @@ function barraDeStickers(c, etiqueta) {
   return `<span class="barra-stickers" role="img" aria-label="${esc(etiqueta)}">${tramos}</span>`;
 }
 
-/** Una lectura de la ficha: rótulo, punteado de guía, el numeral y lo que
+/** Una lectura del escenario: rótulo, el numeral en puntos y lo que
  *  cuenta debajo. */
 function lecturaFicha(rotulo, numeral, de, barra, pie, clase = '') {
   return `
     <div class="lectura-ficha ${clase}">
       <div class="lectura-cabeza">
-        <span class="lectura-rotulo">${esc(rotulo)}</span><span class="guia" aria-hidden="true"></span>
-        <span class="numeral">${num(numeral)}${de !== null ? `<span class="numeral-de">/${num(de)}</span>` : ''}</span>
+        <span class="lectura-rotulo">${esc(rotulo)}</span>
+        <span class="lectura-pie">${esc(pie)}</span>
       </div>
+      <div class="numeral" data-contar="${numeral}">${num(numeral)}${de !== null ? `<span class="numeral-de">/${num(de)}</span>` : ''}</div>
       ${barra}
-      <p class="lectura-pie">${esc(pie)}</p>
     </div>`;
 }
 
@@ -1352,7 +1458,48 @@ function leyendaStickers(presentes) {
     .map((s) => `<span><i class="st st-${s}" aria-hidden="true"></i>${esc(NOMBRE_STICKER[s]())}</span>`).join('')}</p>`;
 }
 
-/** Las lecturas de la ficha del catálogo: cuánto está firme, cuánto conviene
+/** Cuántos puntos entran en una columna de la matriz antes de cortarla: una
+ *  compilación de cien temas no puede aplastar al resto. */
+const TOPE_MATRIZ = 24;
+
+/** El catálogo entero como una matriz de luz: una columna por lanzamiento,
+ *  del más viejo al más nuevo, y un punto por tema, encendido si su código
+ *  está confirmado, tenue si salió de una sola fuente y apagado si falta. Se
+ *  ve de un vistazo dónde está lo firme y dónde los huecos, y tocar una
+ *  columna lleva a la fila de ese lanzamiento. */
+function matrizDelCatalogo(ps) {
+  if (!ps || !ps.length) return '';
+  const fecha = (p) => String(p.fecha || p.anio || '');
+  const orden = [...ps].sort((a, b) => fecha(a).localeCompare(fecha(b)));
+  const filas = Math.min(TOPE_MATRIZ, Math.max(1, ...orden.map((p) => (p.detalle || []).length)));
+  // El año va debajo de la primera columna de cada año, pero con aire: con
+  // muchos lanzamientos las columnas son angostas y los rótulos se pisaban.
+  // Entre dos rótulos quedan al menos un sexto de las columnas.
+  const aire = Math.max(1, Math.ceil(orden.length / 6));
+  let anioPrevio = '';
+  let ultimoRotulo = -Infinity;
+  const columnas = orden.map((p, i) => {
+    const anio = fecha(p).slice(0, 4);
+    const rotulo = anio && anio !== anioPrevio && i - ultimoRotulo >= aire ? anio : '';
+    if (rotulo) { anioPrevio = anio; ultimoRotulo = i; }
+    const temas = (p.detalle || []).map((t) => stickerDe(t.isrc, t.nivel));
+    const puntos = temas.slice(0, TOPE_MATRIZ).map((st) => `<i class="px px-${st}"></i>`).join('');
+    const corte = temas.length > TOPE_MATRIZ ? ' cortada' : '';
+    const quien = `${p.titulo}${p.anio ? ' · ' + p.anio : ''}`;
+    return `<span class="columna${corte}${p.origen === 'deezer' ? ' ajena' : ''}" data-ir-producto="${esc(p.id)}" title="${esc(quien)}"><span class="columna-anio" aria-hidden="true">${esc(rotulo)}</span>${puntos}</span>`;
+  }).join('');
+  const todos = contarStickers(ps.flatMap((p) => (p.detalle || []).map((t) => stickerDe(t.isrc, t.nivel))));
+  const presentes = Object.fromEntries(STICKERS.map((st) => [st, todos[st]]));
+  const etiqueta = T('matriz.aria', { n: num(ps.length) });
+  return `
+    <div class="matriz" role="img" aria-label="${esc(etiqueta)}" style="--columnas:${orden.length};--filas:${filas}">${columnas}</div>
+    <div class="matriz-pie">
+      ${leyendaStickers(presentes)}
+      <p class="matriz-nota">${esc(T('matriz.pie'))}</p>
+    </div>`;
+}
+
+/** Las lecturas del escenario del catálogo: cuánto está firme, cuánto conviene
  *  confirmar y qué falta, en ISRC y en UPC. */
 function lecturasDelCatalogo(c) {
   return lecturasDe(c.productos || []);
@@ -1363,18 +1510,58 @@ function lecturasDe(ps) {
   const isrc = contarStickers(ps.flatMap((p) => (p.detalle || []).map((t) => stickerDe(t.isrc, t.nivel))));
   const upc = contarStickers(ps.map((p) => stickerDe(p.upc, p.upc_nivel)));
   const totalIsrc = STICKERS.reduce((a, s) => a + isrc[s], 0);
-  const presentes = Object.fromEntries(STICKERS.map((s) => [s, isrc[s] + upc[s]]));
   const etiquetaIsrc = T('tira.aria', { n: num(totalIsrc), detalle: textoStickers(isrc) });
   const etiquetaUpc = T('tira.aria_upc', { n: num(ps.length), detalle: textoStickers(upc) });
   return `
-    <div class="lecturas">
-      ${lecturaFicha('ISRC', totalIsrc - isrc.falta, totalIsrc, barraDeStickers(isrc, etiquetaIsrc), T('lectura.isrc_pie'))}
-      ${lecturaFicha('UPC', ps.length - upc.falta, ps.length, barraDeStickers(upc, etiquetaUpc), T('lectura.upc_pie'))}
-      ${leyendaStickers(presentes)}
+    <div class="lecturas lecturas-anillo">
+      ${anilloDeCodigos(isrc, upc)}
+      <div class="lecturas-lista">
+        ${lecturaFicha('ISRC', totalIsrc - isrc.falta, totalIsrc, barraDeStickers(isrc, etiquetaIsrc), T('lectura.isrc_pie'))}
+        ${lecturaFicha('UPC', ps.length - upc.falta, ps.length, barraDeStickers(upc, etiquetaUpc), T('lectura.upc_pie'))}
+      </div>
     </div>`;
 }
 
-/** Las lecturas de la ficha del paquete: lo que la validación encontró y las
+/** La cobertura de códigos como anillos concéntricos (la forma del Ring de
+ *  Bklit, dibujada en SVG sin React): ISRC afuera, UPC adentro, cada tramo un
+ *  arco del largo de lo que cuenta. En el centro, el porcentaje de temas con
+ *  el ISRC confirmado. Motion dibuja los arcos al entrar. */
+function anilloDeCodigos(isrc, upc) {
+  const total = (c) => STICKERS.reduce((a, s) => a + c[s], 0);
+  const arcos = (c, r, ancho) => {
+    const n = total(c);
+    if (!n) return '';
+    const largo = 2 * Math.PI * r;
+    const hueco = 3;   // un respiro entre tramos, en px de arco
+    let corrido = 0;
+    return STICKERS.filter((s) => s !== 'falta' && c[s]).map((s) => {
+      const tramo = Math.max(0, (c[s] / n) * largo - hueco);
+      const arco = `<circle class="arco arco-${s}" r="${r}" cx="100" cy="100" stroke-width="${ancho}"
+        stroke-dasharray="${tramo.toFixed(2)} ${largo.toFixed(2)}" stroke-dashoffset="${(-corrido).toFixed(2)}"
+        data-largo="${tramo.toFixed(2)}" transform="rotate(-90 100 100)"></circle>`;
+      corrido += (c[s] / n) * largo;
+      return arco;
+    }).join('');
+  };
+  const temas = total(isrc);
+  const pct = temas ? Math.round((isrc.ok / temas) * 100) : 0;
+  const etiqueta = T('anillo.aria', { pct, n: num(temas) });
+  return `
+    <div class="anillo" role="img" aria-label="${esc(etiqueta)}">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="pista" r="88" cx="100" cy="100" stroke-width="14"></circle>
+        <circle class="pista" r="66" cx="100" cy="100" stroke-width="10"></circle>
+        ${arcos(isrc, 88, 14)}
+        ${arcos(upc, 66, 10)}
+      </svg>
+      <div class="anillo-centro" aria-hidden="true">
+        <span class="numeral" data-contar="${pct}">${pct}<span class="numeral-de">%</span></span>
+      </div>
+      <span class="anillo-rotulo" aria-hidden="true">${esc(T('anillo.rotulo', { n: num(temas) }))}</span>
+    </div>`;
+}
+
+/** Las lecturas del escenario del paquete: lo que la validación encontró y las
  *  portadas que llegaron. */
 function lecturasDelPaquete(r, v) {
   const portadas = { ok: r.portadas, propio: 0, inferido: 0, dudoso: 0, falta: Math.max(0, r.productos - r.portadas) };
@@ -2031,20 +2218,13 @@ function vistaPaso3() {
   const tidalOk = cfg.tidal_conectada;
 
   return `
-  <div class="fade">
-    <div class="card">
-      <div class="card-head ficha ficha-catalogo">
-        <div class="ficha-texto">
-          <h1>${esc(T('paso3.titulo'))}</h1>
-          <p>${esc(T('paso3.elegidos', {
-            productos: cuenta('comun.n_productos', sel.length),
-            tracks: cuenta('comun.n_tracks', sel.reduce((a, p) => a + p.tracks, 0)),
-          }))}</p>
-        </div>
-        ${lecturasDe(sel)}
-      </div>
-      ${S.aviso ? alerta('', 'info', esc(S.aviso), 'status') : ''}
-    </div>
+  <div class="vista fade">
+    ${escenario({ clase: 'escenario-paquete', titulo: esc(T('paso3.titulo')),
+      cuerpo: `<p class="bajada">${esc(T('paso3.elegidos', {
+        productos: cuenta('comun.n_productos', sel.length),
+        tracks: cuenta('comun.n_tracks', sel.reduce((a, p) => a + p.tracks, 0)),
+      }))}</p>${S.aviso ? alerta('', 'info', esc(S.aviso), 'status') : ''}`,
+      lado: lecturasDe(sel) })}
 
     <div class="seccion">
       <div class="seccion-etiqueta"><h2>${esc(T('paso3.contenido'))}</h2></div>
@@ -2145,22 +2325,21 @@ function bloqueTidal(conectada) {
 
 function vistaPaso4() {
   if (S.ocupado) {
-    return `<div class="card fade">
-      <div class="card-head ficha">
-        <h1>${esc(T('paso4.armando'))}</h1>
-        <p>${esc(T('paso4.armando_detalle'))}</p>
-      </div>
-      ${bloqueProgreso()}
+    return `<div class="vista fade">
+      ${escenario({ clase: 'escenario-trabajo', titulo: esc(T('paso4.armando')),
+        cuerpo: `<p class="bajada">${esc(T('paso4.armando_detalle'))}</p>`, abajo: bloqueProgreso() })}
     </div>`;
   }
 
   if (S.error) {
-    return `<div class="card fade">
-      <div class="card-head ficha"><h1>${esc(T('paso4.error_titulo'))}</h1></div>
-      ${alerta('danger', 'error', esc(S.error))}
-      <div class="row mt-5">
-        <button class="btn btn-secondary" data-accion="volver-3">${esc(T('comun.volver'))}</button>
-        <button class="btn btn-primary" data-accion="generar">${esc(T('comun.reintentar'))}</button>
+    return `<div class="vista fade">
+      ${escenario({ clase: 'escenario-corto', titulo: esc(T('paso4.error_titulo')) })}
+      <div class="debajo card-hero">
+        ${alerta('danger', 'error', esc(S.error))}
+        <div class="row mt-5">
+          <button class="btn btn-secondary" data-accion="volver-3">${esc(T('comun.volver'))}</button>
+          <button class="btn btn-primary" data-accion="generar">${esc(T('comun.reintentar'))}</button>
+        </div>
       </div>
     </div>`;
   }
@@ -2170,17 +2349,11 @@ function vistaPaso4() {
   const v = r.validacion || { apto: true, resumen: { errores: 0, avisos: 0 }, hallazgos: [] };
 
   return `
-  <div class="fade">
-    <div class="card">
-      <div class="card-head ficha ficha-catalogo">
-        <div class="ficha-texto">
-        <h1>${esc(T('paso4.listo'))}</h1>
-        <p><span class="mono">${esc(r.archivo)}</span>, ${pesoLegible(r.bytes)}.</p>
-        ${r.plantilla ? `<p class="lectura">${esc(T('paso4.con_plantilla', { archivo: r.plantilla }))}</p>` : ''}
-        </div>
-        ${lecturasDelPaquete(r, v)}
-      </div>
-    </div>
+  <div class="vista fade">
+    ${escenario({ clase: 'escenario-listo', titulo: esc(T('paso4.listo')),
+      cuerpo: `<p class="bajada"><span class="mono">${esc(r.archivo)}</span>, ${pesoLegible(r.bytes)}.</p>
+        ${r.plantilla ? `<p class="lectura">${esc(T('paso4.con_plantilla', { archivo: r.plantilla }))}</p>` : ''}`,
+      lado: lecturasDelPaquete(r, v) })}
 
     ${panelValidacion(v)}
 
@@ -2951,7 +3124,7 @@ function actualizarProgreso() {
   const msj = $('#progreso-mensaje');
   if (msj) msj.textContent = j.mensaje || T('progreso.trabajando');
   const pct = $('#progreso-pct');
-  if (pct) pct.textContent = j.progreso ? Math.round(j.progreso * 100) + '%' : '';
+  if (pct) pct.innerHTML = porcentaje(j.progreso);
   const log = $('#log');
   if (log) {
     const pegadoAbajo = log.scrollHeight - log.scrollTop - log.clientHeight < 30;
@@ -3036,6 +3209,23 @@ document.addEventListener('click', (ev) => {
       cb.checked = !cb.checked;
       cb.dispatchEvent(new Event('change', { bubbles: true }));
     }
+    return;
+  }
+
+  // Una columna de la matriz lleva a la fila de su lanzamiento, abierta.
+  const columna = ev.target.closest('[data-ir-producto]');
+  if (columna) {
+    const id = columna.dataset.irProducto;
+    S.expandidos.add(id); S.recienAbierto = id;
+    seguro(() => {
+      render();
+      const fila = [...document.querySelectorAll('tr[data-fila]')].find((f) => f.dataset.fila === id);
+      if (fila) {
+        fila.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        fila.classList.add('senalada');
+        setTimeout(() => fila.classList.remove('senalada'), 1600);
+      }
+    });
     return;
   }
 
@@ -3301,6 +3491,7 @@ const LATIDO_MS = 15000;
 function latir() { return api('/api/latido', {}, 10000).catch(() => {}); }
 
 (async function iniciar() {
+  if (hayMovimiento()) document.documentElement.classList.add('con-motion');
   aplicarTema(temaGuardado());
   // Antes de tener config no se sabe el idioma elegido, así que se arranca con
   // el del navegador. Es sólo para el esqueleto: /api/config lo corrige enseguida.

@@ -1,39 +1,35 @@
 /* ============================================================
    Tipografía, DESIGN.md §4.
 
-   Una familia para leer y otra para comparar.
+   Funnel para leer, Martian Mono para nombrar y comparar, Doto para contar.
 
-     Public Sans  interfaz, cuerpo, titulares y numerales. En peso 800 y
-                  apretada es la letra de una ficha divisoria o de una
-                  etiqueta de casete: lo que se ve de lejos. En 400 y 500 es
-                  la interfaz.
-     DM Mono      ISRC, UPC, años y duraciones: lo que se compara de un
-                  renglón al otro sin leerlo entero. Sólo eso. Los rótulos
-                  dejaron de ir en mono: un rótulo no es un dato.
-
-   La jerarquía sale del peso y de la escala juntos: un titular de 56 en 800
-   contra una interfaz de 14 en 400.
+   Los títulos son grandes y livianos, apretados: la jerarquía la da la
+   escala, no el peso. Los rótulos van en mono, mayúsculas chicas y abiertas,
+   como las marcas de una consola. Los numerales de las lecturas van en Doto,
+   hechos de puntos, porque son la misma luz que la matriz del catálogo.
    ============================================================ */
 
 :root {
-  --sans:    'Public Sans', system-ui, -apple-system, sans-serif;
-  --display: 'Public Sans', system-ui, -apple-system, sans-serif;
-  --mono:    'DM Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --sans:    'Funnel Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'Funnel Display', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono:    'Martian Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --puntos:  'Doto', 'Martian Mono', ui-monospace, monospace;
 
   /* ---- Escala ---- */
-  --t-vista:   56px;   /* título de vista, en la ficha, peso 800 */
   --t-entrada: 64px;   /* la pregunta de la primera pantalla */
-  --t-numeral: 44px;   /* la lectura de la ficha: 391 / 424 */
-  --t-seccion: 17px;   /* título de sección, peso 700 */
+  --t-vista:   56px;   /* título de vista, en el escenario */
+  --t-numeral: 56px;   /* las lecturas, en Doto */
+  --t-numeral-chico: 32px;
+  --t-seccion: 18px;
   --t-bloque:  15px;
   --t-cuerpo:  15px;
   --t-ui:      14px;
-  --t-dato:    13px;   /* mono */
-  --t-micro:   12px;   /* stickers, ayudas */
-  --t-nano:    11px;   /* rótulos en versalitas */
+  --t-dato:    12px;   /* mono: Martian es ancha y de ojo alto */
+  --t-micro:   12px;
+  --t-nano:    11px;   /* rótulos en mono */
 
   /* ---- Interlineados ---- */
-  --i-vista:   0.98;
+  --i-vista:   1.02;
   --i-seccion: 1.25;
   --i-cuerpo:  1.55;
   --i-ui:      1.45;
@@ -45,16 +41,13 @@
   --p-medio:   500;
   --p-semi:    600;
   --p-bold:    700;
-  --p-negro:   800;
+  --p-negro:   900;
 
-  /* Lo grande se aprieta; lo chico en versalitas se abre. */
-  --tracking-display: -0.035em;
-  --tracking-numeral: -0.04em;
-  --tracking-seccion: -0.01em;
-  --tracking-rotulo:  0.08em;
-  /* Se conserva el nombre: la numeración de fila y los códigos de idioma. */
-  --tracking-mono:    0.06em;
+  --tracking-display: -0.03em;
+  --tracking-seccion: -0.015em;
+  --tracking-rotulo:  0.04em;   /* Martian Mono ya es ancha */
+  --tracking-mono:    0;
 
   --medida: 62ch;
-  --medida-ancha: 80ch;
+  --medida-ancha: 78ch;
 }

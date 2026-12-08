@@ -1,50 +1,80 @@
 /* ============================================================
    Tipografías, hospedadas localmente.
 
-   No hay @import a Google Fonts a propósito. La app se empaqueta como
-   ejecutable y tiene que verse igual sin internet: un @import que no llega
-   deja la interfaz en la fuente de respaldo justo en la máquina que más
-   necesita que se vea bien. Los tres archivos pesan 56 KB en total, contra
-   los 208 KB de las cuatro que había antes.
+   No hay @import a Google Fonts a propósito: la app se empaqueta como
+   ejecutable, tiene que verse igual sin internet, y la CSP no la deja pedir
+   nada afuera. Los siete archivos pesan unos 110 KB.
 
-   Dos familias, no tres:
+   Cuatro voces, dos familias y una matriz:
 
-     Public Sans  interfaz, cuerpo, rótulos, titulares y numerales. En 800
-                  y apretada es la letra de la ficha (títulos de 56 px y los
-                  numerales de las lecturas); en 400 a 600, la interfaz.
-     DM Mono      ISRC, UPC, años y duraciones: los códigos y datos que se
-                  comparan de un renglón al otro. Nada más.
+     Funnel Display  los títulos grandes. Liviana y apretada, con remates de
+                     corte óptico: se lee como luz que entra por una ranura.
+     Funnel Sans     la interfaz y el cuerpo. La misma familia, abierta para
+                     leer en tamaño chico.
+     Martian Mono    los rótulos en mayúsculas y los códigos (ISRC, UPC, años,
+                     duraciones): ancha y técnica, como la rotulación de un
+                     instrumento.
+     Doto            los numerales de las lecturas. Es una tipografía de matriz
+                     de puntos: los números se dibujan con la misma luz que la
+                     matriz del catálogo y que el logo.
 
-   Las dos son SIL Open Font License 1.1. El texto completo está en
-   build/terceros/PUBLICSANS-LICENCIA.txt y build/terceros/DMMONO-LICENCIA.txt.
-
-   Nota sobre cobertura: se trae el subconjunto latin, que cubre el español
-   completo (tildes, eñe, signos de apertura). El símbolo ℗, que aparece en un
-   mensaje de validación, no está en ese subconjunto y lo resuelve la fuente
-   del sistema. Es un glifo en un renglón y no justifica duplicar el peso.
+   Las tres familias son SIL Open Font License 1.1. El texto completo está en
+   build/terceros/FUNNEL-LICENCIA.txt, MARTIANMONO-LICENCIA.txt y
+   DOTO-LICENCIA.txt, y viaja adentro del binario.
    ============================================================ */
 
-/* ---- Public Sans (variable, 300-800) ---- */
 @font-face {
-  font-family: 'Public Sans';
+  font-family: 'Funnel Display';
   font-style: normal;
   font-weight: 300 800;
   font-display: swap;
-  src: url('../fonts/PublicSans-Variable.woff2') format('woff2');
-}
-
-/* ---- DM Mono ---- */
-@font-face {
-  font-family: 'DM Mono';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('../fonts/DMMono-Regular.woff2') format('woff2');
+  src: url('../fonts/FunnelDisplay-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'DM Mono';
+  font-family: 'Funnel Display';
   font-style: normal;
-  font-weight: 500;
+  font-weight: 300 800;
   font-display: swap;
-  src: url('../fonts/DMMono-Medium.woff2') format('woff2');
+  src: url('../fonts/FunnelDisplay-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Funnel Sans';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url('../fonts/FunnelSans-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Funnel Sans';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url('../fonts/FunnelSans-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Martian Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('../fonts/MartianMono-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Martian Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('../fonts/MartianMono-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Doto';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../fonts/Doto-latin.woff2') format('woff2');
 }

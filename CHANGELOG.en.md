@@ -81,18 +81,21 @@ What changed in every published version. The numbers follow
   so you do not redo it when reopening.
 
 ### Improved
-- **The interface, redesigned from top to bottom.** The new world is a record
-  store bin being inventoried, with the same palette as always (graphite, bone
-  and teal). Each view opens with a card-stock header holding the big title
-  and, on the catalog, two readings: how many ISRCs and UPCs there are, with a
-  tick strip that separates what is confirmed from what came from a single
-  source and from what is missing. Every code carries a sticker that means the
-  same everywhere: a solid dot is confirmed, hatched is single source, an empty
-  ring is missing. Each record in the table has its own strip, one sticker per
-  track, so you see which one is missing and not just how many. In the light
-  theme the header card inverts to graphite. The progress bar is a strip of
-  ticks that fills up, and the bottom buttons float in a dock.
-  `docs/DESIGN.en.md` describes the system.
+- **The interface, rebuilt from scratch.** The idea behind it is that
+  certainty is light: a confirmed code is lit, one that came from a single
+  source is dim and a missing one is off. Each view opens with a black stage
+  (in the light theme too) with a teal light that moves depending on the step.
+  On the catalog, a ring says how much of the ISRCs is confirmed, two glass
+  readings count ISRCs and UPCs with dot-matrix numerals, and the catalog
+  matrix shows one column per release and one dot per track: tapping a column
+  takes you to its row. The same light repeats on every row of the table. New
+  typefaces (Funnel Sans, Funnel Display, Martian Mono and Doto) and motion
+  with [Motion](https://motion.dev): the stage springs in, numbers count up to
+  their value, the ring draws itself and the matrix lights up in a cascade.
+  Some pieces are hand-ported from [Kokonut UI](https://kokonutui.com) and
+  [Bklit](https://bklit.com). With the system's "reduce motion" on, nothing
+  animates. The palette is the same as always. `docs/DESIGN.en.md` describes
+  the system.
 - **A release's detail no longer folds and reopens on every correction.** The
   unfolding animation ran on each change made inside it.
 - **Deezer no longer throttles the requests.** The app asked faster than it

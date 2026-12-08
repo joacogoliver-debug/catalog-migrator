@@ -1,23 +1,24 @@
 /* ============================================================
    Migrador de Catálogos, interfaz.
 
-   El mundo visual está en DESIGN.md: una batea de disquería que se está
-   inventariando. Tres gestos lo sostienen.
+   El mundo está en DESIGN.md: la certeza es luz. Un código confirmado está
+   encendido, uno que salió de una sola fuente está tenue, lo que falta está
+   apagado. Lo sostienen cuatro piezas:
 
-     la ficha      el encabezado de cada vista es una ficha de cartulina, la
-                   divisoria de la batea. En oscuro es hueso sobre el mostrador
-                   grafito; en claro se invierte. Adentro rige la paleta del
-                   tema opuesto (ver colors.css), y lo grande va ahí: el
-                   titular en 800 apretado y los numerales de las lecturas.
-     el sticker    cada código lleva un punto que dice qué tan seguro está.
-                   Lleno es confirmado, rayado es de una sola fuente, un aro
-                   vacío es lo que falta. Va uno por tema en cada fila de la
-                   tabla, y a escala en las lecturas de la ficha.
-     la batea      la tabla y las secciones son tarjetas grafito de canto
-                   blando sobre un mostrador con trama de puntos, que es el
-                   semitono del logo.
+     el escenario  la cabecera de cada vista es una pantalla negra con una
+                   luz turquesa difusa, un semitono de puntos que la recoge y
+                   un grano fino. Es negra también en el tema claro.
+     la matriz     el catálogo entero dibujado como puntos de luz: una columna
+                   por lanzamiento y un punto por tema.
+     el anillo     la cobertura de códigos como anillos concéntricos (la
+                   forma del Ring de Bklit), con el porcentaje en Doto, una
+                   letra hecha de puntos.
+     el vidrio     lo que flota sobre la luz (las lecturas, la cápsula del
+                   link, el dock) deja pasar un poco de ella.
 
-   Los estados son stickers: una píldora del tono, con su punto adelante.
+   El movimiento lo hace Motion (vendor/motion.js): las entradas, los
+   numerales que cuentan, los anillos que se dibujan, el botón que atrae. Acá
+   queda sólo lo que es estado.
    ============================================================ */
 
 @import "./tokens/fonts.css";
@@ -31,11 +32,8 @@
 html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
 
 body {
-  /* La trama: un punto cada 22 px, el mismo semitono del logo. Le da escala
-     al vacío cuando una vista tiene poco contenido. */
-  background:
-    radial-gradient(circle, var(--trama) 1px, transparent 1.6px) 0 0 / 22px 22px,
-    var(--lienzo);
+  display: flex; flex-direction: column;
+  background: var(--lienzo);
   color: var(--texto);
   font-family: var(--sans);
   font-size: var(--t-ui);
@@ -44,7 +42,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- Las superficies que no dibujé (DESIGN.md §8) ---- */
+/* ---- Las superficies que no dibujé ---- */
 
 ::selection { background: var(--acento); color: var(--sobre-acento); }
 
@@ -66,29 +64,26 @@ body {
 ::-webkit-scrollbar-corner { background: transparent; }
 
 :focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
-/* El título de cada vista recibe el foco al cambiar de pantalla, para que el
-   teclado y el lector arranquen ahí. No es un control. */
 h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; }
 
-h1, h2, h3, h4 { margin: 0; font-weight: var(--p-bold); }
+h1, h2, h3, h4 { margin: 0; font-weight: var(--p-medio); }
 
-/* La letra de la ficha: grande, pesada y apretada. */
 h1 {
   font-family: var(--display);
   font-size: var(--t-vista);
-  font-weight: var(--p-negro);
+  font-weight: var(--p-liviano);
   line-height: var(--i-vista);
   letter-spacing: var(--tracking-display);
   text-wrap: balance;
 }
 h2 {
   font-family: var(--sans); font-size: var(--t-seccion);
-  font-weight: var(--p-bold); line-height: var(--i-seccion);
+  font-weight: var(--p-medio); line-height: var(--i-seccion);
   letter-spacing: var(--tracking-seccion);
 }
 h3, h4 {
   font-family: var(--sans); font-size: var(--t-bloque); line-height: var(--i-apretado);
-  font-weight: var(--p-bold); letter-spacing: var(--tracking-seccion);
+  font-weight: var(--p-medio); letter-spacing: var(--tracking-seccion);
 }
 
 p { margin: 0; }
@@ -108,16 +103,18 @@ code, .mono {
   font-variant-numeric: tabular-nums;
   font-size: var(--t-dato);
 }
+/* Martian Mono tiene el ojo mucho más alto que Funnel: en medio de una frase,
+   un código al mismo cuerpo se ve un punto más grande. Se achica relativo. */
+p code, p .mono, .hint code, .hint .mono, li code, .alert code, .alert .mono,
+.escenario-texto code, .escenario-texto .mono { font-size: .84em; }
 
-/* El rótulo: sans semibold en versalitas, abierto. Es la voz de la app para
-   todo lo que nombra en vez de decir; un rótulo no es un dato, y por eso dejó
-   de ir en mono. */
+/* El rótulo: mono en mayúsculas chicas y abiertas. Nombra; no dice. */
 .barra-accion .resumen, .seccion-etiqueta .der,
 .field label, table.tabla > thead > tr > th, table.sub th,
-.lectura-rotulo, .fila-upc .rotulo, .relevamiento-rotulo {
-  font-family: var(--sans);
+.lectura-rotulo, .fila-upc .rotulo, .relevamiento-rotulo, .anillo-rotulo {
+  font-family: var(--mono);
   font-size: var(--t-nano);
-  font-weight: var(--p-semi);
+  font-weight: var(--p-medio);
   letter-spacing: var(--tracking-rotulo);
   text-transform: uppercase;
   color: var(--texto-3);
@@ -156,21 +153,15 @@ code, .mono {
 .ico {
   width: 16px; height: 16px; flex: 0 0 16px;
   stroke: currentColor; fill: none;
-  stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+  stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
   display: block;
 }
 .ico-sm { width: 13px; height: 13px; flex-basis: 13px; }
 
 /* ---------------------------------------------------------- layout */
 
-/* La app ocupa la ventana y no la desborda: el scroll pasa adentro. */
 .app { height: 100%; }
-
-.shell {
-  height: 100%;
-  display: flex; flex-direction: column;
-  overflow: hidden;
-}
+.shell { height: 100%; display: flex; flex-direction: column; overflow: hidden; }
 
 .container {
   width: 100%; max-width: var(--ancho-app);
@@ -182,23 +173,23 @@ main {
   flex: 1; min-height: 0;
   overflow-y: auto; overflow-x: hidden;
   padding-block: var(--pad-main-arriba) var(--e-6);
-  --pad-main-arriba: var(--e-6);
+  --pad-main-arriba: var(--e-5);
 }
 
 /* ---------------------------------------------------------- cabecera */
 
 .header {
   flex: 0 0 auto;
-  background: var(--panel);
+  background: var(--lienzo);
   border-bottom: 1px solid var(--borde-suave);
 }
-.header-inner { display: flex; align-items: center; gap: var(--e-5); height: 68px; }
+.header-inner { display: flex; align-items: center; gap: var(--e-6); height: 64px; }
 .header-marca { display: flex; align-items: center; gap: var(--e-3); flex: 0 0 auto; }
 .header-title {
   font-family: var(--sans);
-  font-size: var(--t-bloque);
-  font-weight: var(--p-negro);
-  letter-spacing: -0.02em;
+  font-size: var(--t-ui);
+  font-weight: var(--p-medio);
+  letter-spacing: -0.01em;
   color: var(--texto);
 }
 .header-right { margin-left: auto; display: flex; align-items: center; gap: var(--e-2); }
@@ -211,20 +202,18 @@ main {
   color: var(--texto-2); cursor: pointer;
   transition: color var(--m-rapido), border-color var(--m-rapido), background var(--m-rapido);
 }
-.btn-icono:hover { color: var(--texto); border-color: var(--linea-fuerte); background: var(--panel-alto); }
+.btn-icono:hover { color: var(--texto); border-color: var(--linea-fuerte); background: var(--vidrio); }
 
-/* ---------------------------------------------------------- el logo */
-
-.logo { height: 26px; width: auto; display: block; }
+.logo { height: 22px; width: auto; display: block; }
 .logo-origen  { fill: var(--logo-origen); }
 .logo-migrado { fill: var(--logo-migrado); }
 
-/* ---------------------------------------------------------- stepper */
-/* Las cuatro pestañas de una batea. La del paso en curso es una ficha:
-   cartulina en oscuro, grafito en claro, con su numeral pesado. */
+/* ---------------------------------------------------------- pasos */
+/* Cuatro marcas en mono unidas por un trazo. El paso en curso está
+   encendido: su número, en Doto, brilla. */
 
 .stepper {
-  display: flex; align-items: center; gap: 6px;
+  display: flex; align-items: center; gap: var(--e-2);
   overflow-x: auto; scrollbar-width: none;
 }
 .stepper::-webkit-scrollbar { display: none; }
@@ -232,245 +221,328 @@ main {
 
 .step {
   display: flex; align-items: center; gap: var(--e-2);
-  height: 36px; padding: 0 var(--e-4) 0 5px;
-  background: transparent; border: 1px solid var(--borde); border-radius: 999px;
-  font-family: var(--sans); font-size: var(--t-nano); font-weight: var(--p-semi);
+  height: 32px; padding: 0 var(--e-3);
+  background: transparent; border: none; border-radius: 999px;
+  font-family: var(--mono); font-size: var(--t-nano); font-weight: var(--p-medio);
   letter-spacing: var(--tracking-rotulo); text-transform: uppercase;
   color: var(--texto-3);
   white-space: nowrap;
-  transition: color var(--m-rapido), border-color var(--m-rapido), background var(--m-rapido);
+  transition: color var(--m-rapido), background var(--m-rapido);
+}
+.step + .step::before {
+  content: ""; width: 16px; height: 1px; margin-right: var(--e-3);
+  background: var(--borde);
 }
 .step-num {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 26px; height: 26px; flex: 0 0 26px;
-  border-radius: 50%;
-  background: var(--panel-alto);
-  font-family: var(--sans); font-size: 13px; font-weight: var(--p-negro);
-  letter-spacing: 0;
-  font-variant-numeric: tabular-nums;
-  color: var(--texto-2);
+  min-width: 14px;
+  font-family: var(--puntos); font-size: 18px; font-weight: var(--p-negro);
+  letter-spacing: 0; line-height: 1;
+  color: var(--texto-3);
 }
-.step.activo {
-  background: var(--panel); color: var(--texto); border-color: var(--panel);
-}
-.step.activo .step-num { background: var(--acento); color: var(--sobre-acento); }
+.step-num .ico { width: 13px; height: 13px; }
+.step.activo { color: var(--texto); background: var(--vidrio); }
+.step.activo .step-num { color: var(--luz-viva); }
 .step.hecho { color: var(--texto-2); }
-.step.hecho .step-num { background: transparent; color: var(--acento); }
+.step.hecho .step-num { color: var(--luz); }
 
 button.step { cursor: pointer; }
-button.step:hover { color: var(--texto); border-color: var(--linea-fuerte); }
-button.step:hover .step-num { color: var(--texto); }
+button.step:hover { color: var(--texto); background: var(--vidrio); }
 
-/* ---------------------------------------------------------- la ficha */
+/* ---------------------------------------------------------- vistas */
 
-.card { background: none; border: none; padding: 0; }
-.card + .card { margin-top: var(--e-6); }
-
-.card-head { margin-bottom: var(--e-5); }
-.card-head h1 { margin-bottom: var(--e-3); }
-.card-head h2 { margin-bottom: var(--e-2); }
-.card-head p { color: var(--texto-2); font-size: var(--t-cuerpo); line-height: var(--i-cuerpo); max-width: var(--medida); }
-.card-head p + p { margin-top: var(--e-2); }
-
+.vista > * + * { margin-top: var(--e-5); }
+.vista > .debajo { margin-top: var(--e-6); }
 .card-hero { max-width: var(--ancho-lectura); }
 .card-hero > p.small { max-width: 76ch; }
 
-/* La ficha de cada vista. Adentro rige la paleta del tema opuesto, que
-   colors.css declara para `.ficha` y para la pestaña activa: por eso acá se
-   pinta con los mismos roles que el resto. */
-.ficha {
-  background: var(--panel);
-  color: var(--texto);
-  border-radius: var(--r-ficha);
-  padding: 34px 40px 32px;
-}
-.ficha h1 { margin-bottom: var(--e-4); max-width: 18ch; }
-.ficha h2 {
-  font-size: var(--t-numeral); font-weight: var(--p-negro);
-  letter-spacing: var(--tracking-display); line-height: 1;
-}
-.ficha > :last-child, .ficha-texto > :last-child { margin-bottom: 0; }
-/* La primera pantalla es la etiqueta grande: la pregunta a la izquierda, el
-   link y el botón a la derecha. */
-.ficha-entrada {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(360px, 1fr);
-  gap: var(--e-6) var(--e-8);
-  align-items: start;
-}
-.ficha-entrada h1 { font-size: var(--t-entrada); max-width: 11ch; }
-.ficha-form { min-width: 0; padding-top: var(--e-2); }
-.ficha-form .btn-lg { min-width: 200px; }
-.card-head.ficha + .card-hero > :first-child { margin-top: 0; }
+/* ---------------------------------------------------------- el escenario */
+/* Una pantalla negra. La luz es un turquesa difuso; el semitono la recoge en
+   puntos, como la matriz; el grano le saca el brillo de plástico. */
 
-/* La ficha del catálogo y la del paquete: lo que se dice a la izquierda, las
-   lecturas a la derecha. */
-.ficha-catalogo {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(300px, .9fr);
-  gap: var(--e-5) var(--e-8);
-  align-items: start;
+.escenario {
+  position: relative; isolation: isolate; overflow: hidden;
+  background: var(--negro-0);
+  color: var(--texto);
+  border: 1px solid var(--borde);
+  border-radius: var(--r-escenario);
+  padding: 52px 52px 44px;
+  --luz-x: 82%; --luz-y: 8%;
+  --luz-x2: 98%; --luz-y2: 60%;
 }
-.ficha-texto { min-width: 0; }
-.ficha-accion { margin-top: var(--e-5); }
+.escenario-luz {
+  position: absolute; inset: -20%; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(ellipse 30% 38% at var(--luz-x) var(--luz-y), rgba(140, 194, 192, .5), transparent 70%),
+    radial-gradient(ellipse 46% 58% at var(--luz-x) var(--luz-y), rgba(56, 127, 126, .48), transparent 72%),
+    radial-gradient(ellipse 30% 40% at var(--luz-x2) var(--luz-y2), rgba(32, 105, 105, .42), transparent 70%);
+  filter: blur(38px);
+}
+.escenario::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(circle, rgba(210, 237, 236, .32) 1.05px, transparent 1.6px);
+  background-size: 12px 12px;
+  -webkit-mask-image: radial-gradient(ellipse 36% 60% at var(--luz-x) var(--luz-y), #000, transparent 72%);
+          mask-image: radial-gradient(ellipse 36% 60% at var(--luz-x) var(--luz-y), #000, transparent 72%);
+}
+.escenario::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  opacity: .12; mix-blend-mode: soft-light;
+}
+
+.escenario-grilla { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-6) var(--e-8); align-items: start; }
+.escenario-grilla:has(> .escenario-lado) { grid-template-columns: minmax(0, 1fr) minmax(360px, 520px); }
+.escenario-texto { min-width: 0; }
+.escenario-texto h1, .escenario-texto h2 { max-width: 15ch; }
+.escenario h2 {
+  font-size: 44px; font-weight: var(--p-liviano);
+  letter-spacing: var(--tracking-display); line-height: 1.05;
+}
+.bajada {
+  margin-top: var(--e-4);
+  font-size: var(--t-cuerpo); line-height: var(--i-cuerpo);
+  color: var(--texto-2); max-width: 56ch;
+}
+.escenario-abajo { margin-top: var(--e-6); }
+
+.escenario-entrada { --luz-x: 78%; --luz-y: 44%; --luz-x2: 100%; --luz-y2: 100%; min-height: 460px; }
+.escenario-entrada h1 { font-size: var(--t-entrada); max-width: 12ch; }
+.escenario-entrada .escenario-texto { max-width: 720px; }
+.escenario-catalogo { --luz-x: 84%; --luz-y: 26%; --luz-x2: 22%; --luz-y2: 108%; }
+.escenario-paquete  { --luz-x: 88%; --luz-y: 20%; }
+.escenario-trabajo  { --luz-x: 50%; --luz-y: 120%; --luz-x2: 90%; --luz-y2: 110%; }
+.escenario-listo    { --luz-x: 80%; --luz-y: 10%; }
+.escenario-corto    { padding-block: 40px 36px; --luz-x: 92%; --luz-y: -10%; }
 
 /* ---------------------------------------------------------- lecturas */
-/* Cada lectura es un instrumento: el rótulo, un punteado de guía, el numeral,
-   y la tira de marcas de lo que cuenta. */
+/* Instrumentos de vidrio líquido (la Liquid Glass Card de Kokonut UI, sin
+   React): el rótulo, el numeral en puntos y una tira de marcas. */
 
-.lecturas { display: grid; gap: var(--e-5); min-width: 0; }
-.lectura-cabeza { display: flex; align-items: flex-end; gap: var(--e-3); }
-.lectura-rotulo { color: var(--texto-2); padding-bottom: 7px; }
-.guia {
-  flex: 1 1 auto; min-width: var(--e-5); height: 3px; margin-bottom: 11px;
-  background: radial-gradient(circle, var(--texto-3) 1px, transparent 1.4px) 0 50% / 7px 3px repeat-x;
+.lecturas { display: grid; gap: var(--e-3); min-width: 0; }
+.lecturas-anillo { grid-template-columns: auto minmax(0, 1fr); align-items: stretch; }
+.lecturas-lista { display: grid; gap: var(--e-3); min-width: 0; }
+/* En el paquete listo, errores y avisos van lado a lado y las portadas abajo
+   a todo el ancho: tres instrumentos apilados alargaban el escenario y dejaban
+   la mitad izquierda vacía. */
+.escenario-listo .lecturas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.escenario-listo .lecturas > .lectura-ficha:nth-child(3) { grid-column: 1 / -1; }
+.lectura-ficha {
+  position: relative;
+  padding: var(--e-4) var(--e-5) var(--e-5);
+  background:
+    linear-gradient(160deg, rgba(242, 243, 241, .08), rgba(242, 243, 241, .02) 45%, rgba(242, 243, 241, .04)),
+    var(--vidrio);
+  border: 1px solid var(--vidrio-borde);
+  border-radius: var(--r-panel);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+          backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow: inset 0 1px 0 var(--vidrio-brillo), inset 0 -1px 0 rgba(0, 0, 0, .25);
 }
+.lectura-cabeza { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e-3); }
+.lectura-rotulo { color: var(--texto); }
+.lectura-pie { font-size: var(--t-micro); color: var(--texto-2); text-align: right; }
 .numeral {
-  font-family: var(--display);
+  margin-top: var(--e-2);
+  font-family: var(--puntos);
   font-size: var(--t-numeral); font-weight: var(--p-negro);
-  line-height: .92; letter-spacing: var(--tracking-numeral);
-  font-variant-numeric: tabular-nums;
+  line-height: 1; letter-spacing: .01em;
   color: var(--texto);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .numeral-de {
-  font-size: .5em; font-weight: var(--p-medio);
-  letter-spacing: -0.01em; color: var(--texto-3);
-  margin-left: 3px;
+  font-family: var(--mono); font-size: 18px; font-weight: var(--p-regular);
+  letter-spacing: 0; color: var(--texto-3); margin-left: var(--e-1);
 }
-.lectura-pie { margin-top: var(--e-2); font-size: var(--t-micro); color: var(--texto-3); }
-.lectura-negativo .numeral { color: var(--negativo); }
-.lectura-atencion .numeral { color: var(--atencion); }
+.lecturas-lista .numeral { font-size: var(--t-numeral-chico); }
+/* Sólo el teal emite luz: lo que está mal o pide atención se dice con color,
+   no con halo, para que la luz siga significando «confirmado». */
+.lectura-negativo .numeral { color: var(--negativo); text-shadow: none; }
+.lectura-atencion .numeral { color: var(--atencion); text-shadow: none; }
 .lectura-cero .numeral { color: var(--texto-3); }
 
-/* La tira del catálogo a escala: tramos del ancho de lo que cuentan, cortados
-   en marcas por una máscara, como el indicador de una batería. */
-.barra-stickers { display: flex; gap: 3px; height: 22px; margin-top: var(--e-3); }
-/* Cada tramo se corta en marcas por su cuenta, salvo lo de una sola fuente,
-   que va rayado como su sticker: a escala de catálogo se lee igual que en la
-   fila y en la leyenda. */
-.barra-stickers .tramo {
-  display: block; flex-basis: 0; min-width: 6px;
+/* La tira: marcas del ancho de lo que cuentan. Encendida, tenue o apagada. */
+.barra-stickers {
+  display: flex; height: 14px; margin-top: var(--e-3);
   -webkit-mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 6px);
           mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 6px);
 }
-.tramo.st-ok       { background: var(--sticker-ok); }
-.tramo.st-propio   { background: var(--sticker-propio); }
-.tramo.st-falta    { background: color-mix(in srgb, var(--sticker-falta) 45%, transparent); }
-.barra-stickers .tramo.st-inferido, .barra-stickers .tramo.st-dudoso {
-  --tono: var(--sticker-ok);
-  -webkit-mask: none; mask: none;
-  min-width: 12px;
-  background: repeating-linear-gradient(-45deg, var(--tono) 0 2px, transparent 2px 5px);
-  box-shadow: inset 0 0 0 1.5px var(--tono);
-}
-.barra-stickers .tramo.st-dudoso { --tono: var(--sticker-dudoso); }
+.barra-stickers .tramo { display: block; flex-basis: 0; min-width: 6px; }
+.tramo.st-ok       { background: var(--luz-viva); }
+.tramo.st-propio   { background: var(--texto); }
+.tramo.st-inferido { background: var(--luz-tenue); box-shadow: none; }   /* en la tira es una marca: alcanza el tono */
+.tramo.st-dudoso   { background: color-mix(in srgb, var(--atencion) 60%, transparent); }
+.tramo.st-falta    { background: var(--apagado); }
 
 .leyenda-stickers {
-  display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-4);
+  display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-5);
   font-size: var(--t-micro); color: var(--texto-2);
 }
-.leyenda-stickers span { display: inline-flex; align-items: center; gap: 6px; }
+.leyenda-stickers span { display: inline-flex; align-items: center; gap: var(--e-2); }
 
-/* ---------------------------------------------------------- stickers */
-/* Un punto por código. Lleno: confirmado. Del color del texto: lo cargaste
-   vos. Rayado: de una sola fuente (en ámbar, si la coincidencia fue dudosa).
-   Aro vacío: falta. */
+/* ---------------------------------------------------------- el anillo */
+/* La forma del Ring de Bklit: dos anillos concéntricos, ISRC afuera y UPC
+   adentro. Cada tramo es un arco del largo de lo que cuenta. */
+
+.anillo {
+  position: relative; display: grid; justify-items: center; align-content: center; gap: var(--e-3);
+  padding: var(--e-4) var(--e-5);
+  background:
+    linear-gradient(160deg, rgba(242, 243, 241, .08), rgba(242, 243, 241, .02) 45%, rgba(242, 243, 241, .04)),
+    var(--vidrio);
+  border: 1px solid var(--vidrio-borde);
+  border-radius: var(--r-panel);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+          backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow: inset 0 1px 0 var(--vidrio-brillo);
+}
+.anillo svg { width: 180px; height: 180px; display: block; overflow: visible; }
+.anillo .pista { fill: none; stroke: rgba(242, 243, 241, .06); }
+.anillo .arco { fill: none; stroke-linecap: round; }
+.anillo .arco-ok       { stroke: var(--luz-viva); filter: drop-shadow(0 0 6px var(--luz-halo)); }
+.anillo .arco-propio   { stroke: var(--texto); }
+.anillo .arco-inferido { stroke: var(--luz-tenue); }
+.anillo .arco-dudoso   { stroke: color-mix(in srgb, var(--atencion) 65%, transparent); }
+.anillo-centro {
+  position: absolute; left: 0; right: 0; top: var(--e-4); height: 180px;
+  display: grid; place-content: center; text-align: center;
+  pointer-events: none;
+}
+.anillo-centro .numeral { margin: 0; font-size: 46px; }
+.anillo-centro .numeral-de { font-family: var(--mono); font-size: 16px; color: var(--texto-2); margin-left: 2px; }
+.anillo-rotulo { color: var(--texto-2); }
+
+/* ---------------------------------------------------------- la luz de un código */
+/* Encendido (con su halo), del color del texto si lo cargaste vos, tenue si
+   salió de una sola fuente, ámbar tenue si fue dudoso, aro apagado si falta. */
 
 .st {
-  display: inline-block; width: 9px; height: 9px; flex: 0 0 9px;
+  display: inline-block; width: 8px; height: 8px; flex: 0 0 8px;
   border-radius: 50%;
 }
-.st-ok     { background: var(--sticker-ok); }
-.st-propio { background: var(--sticker-propio); }
-.st-inferido, .st-dudoso {
-  --tono: var(--sticker-ok);
-  background: repeating-linear-gradient(-45deg, var(--tono) 0 1.4px, transparent 1.4px 3px);
-  box-shadow: inset 0 0 0 1.4px var(--tono);
-}
-.st-dudoso { --tono: var(--sticker-dudoso); }
-.st-falta  { box-shadow: inset 0 0 0 1.4px var(--sticker-falta); }
+.st-ok       { background: var(--luz-viva); box-shadow: 0 0 8px 1px var(--luz-halo); }
+.st-propio   { background: var(--texto); }
+/* Tenue no es sólo más oscuro: es otra forma, un punto chico dentro de un aro.
+   Así se distingue de lo encendido y de lo apagado también sin ver el color. */
+.st-inferido { background: radial-gradient(circle, var(--luz-tenue) 0 30%, transparent 36%); box-shadow: inset 0 0 0 1.5px var(--luz-tenue); }
+.st-dudoso   { background: color-mix(in srgb, var(--atencion) 55%, transparent); }
+.st-falta    { box-shadow: inset 0 0 0 1.2px var(--borde-control); }
 
-.tira {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 3px;
-  margin-top: 7px;
+.tira { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: var(--e-2); }
+.tira .st { width: 9px; height: 9px; flex-basis: 9px; }
+.tira-resto { margin-left: var(--e-1); font-size: var(--t-nano); color: var(--texto-3); }
+
+/* ---------------------------------------------------------- la matriz */
+
+.matriz {
+  display: grid;
+  /* Cada columna mide a lo sumo 28 px: con pocos lanzamientos la matriz es
+     un bloque compacto a la izquierda, no cuatro puntos perdidos en el ancho. */
+  /* La matriz ocupa el ancho del escenario: es la firma, no un adorno en una
+     esquina. El punto escala con la cantidad de lanzamientos: con cuatro mide
+     14 px, con cuarenta unos 9, y nunca baja de 5. */
+  --punto: clamp(5px, calc(420px / var(--columnas)), 14px);
+  grid-template-columns: repeat(var(--columnas), minmax(0, 1fr));
+  column-gap: clamp(1px, calc(240px / var(--columnas)), 8px);
+  align-items: end;
 }
-.tira-resto { margin-left: var(--e-1); font-size: var(--t-nano); font-weight: var(--p-semi); color: var(--texto-3); }
+.columna {
+  display: flex; flex-direction: column-reverse; align-items: center;
+  gap: calc(var(--punto) * .45);
+  padding: var(--e-2) 0 var(--e-1);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background var(--m-rapido);
+}
+.columna:hover { background: rgba(242, 243, 241, .07); }
+.columna:hover .px-ok { background: #FFFFFF; }
+.px {
+  display: block; width: min(var(--punto), 100%); aspect-ratio: 1; flex: none;
+  border-radius: 50%;
+}
+.px-ok       { background: var(--luz-viva); box-shadow: 0 0 9px 1px var(--luz-halo); }
+.px-propio   { background: var(--texto); }
+.px-inferido { background: radial-gradient(circle, var(--luz-tenue) 0 30%, transparent 36%); box-shadow: inset 0 0 0 1.5px var(--luz-tenue); }
+.px-dudoso   { background: color-mix(in srgb, var(--atencion) 60%, transparent); }
+.px-falta    { box-shadow: inset 0 0 0 1px rgba(242, 243, 241, .22); }
+.columna.ajena { opacity: .45; }
+.columna-anio {
+  order: -1; margin-top: var(--e-2);
+  font-family: var(--mono); font-size: 10px; color: var(--texto-3);
+  min-height: 1.4em; white-space: nowrap;
+}
+
+.matriz-pie {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: var(--e-3) var(--e-6);
+  margin-top: var(--e-4); padding-top: var(--e-4);
+  border-top: 1px solid var(--borde);
+}
+.matriz-nota { font-size: var(--t-micro); color: var(--texto-3); }
+
+@keyframes senalar { from { background: color-mix(in srgb, var(--acento) 26%, transparent); } }
+table.tabla > tbody > tr.senalada > td { animation: senalar 1.6s cubic-bezier(.16, 1, .3, 1); }
 
 /* ---------------------------------------------------------- bloques */
 
-/* La batea: una tarjeta grafito de canto blando. */
 .seccion {
   background: var(--panel);
   border: 1px solid var(--borde-suave);
   border-radius: var(--r-panel);
   padding: var(--e-5);
-  margin-top: var(--e-6);
 }
-.seccion-etiqueta {
-  display: flex; align-items: center; gap: var(--e-3);
-  margin: 0 0 var(--e-5);
-  padding-bottom: var(--e-4);
-  border-bottom: 1px solid var(--borde);
-}
+.seccion-etiqueta { display: flex; align-items: center; gap: var(--e-3); margin: 0 0 var(--e-5); }
 .seccion-etiqueta h2 { margin: 0; }
 .seccion-etiqueta .der { margin-left: auto; }
 
 .panel {
   background: var(--panel-alto);
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-suave);
   border-radius: var(--r-panel);
   padding: var(--e-4);
 }
 .panel + .tabla-wrap { margin-top: var(--e-4); }
 
-/* ---------------------------------------------------------- lectura */
-/* El resumen del catálogo es una oración con las cifras en mono. */
-
 .lectura {
   margin-top: var(--e-3);
-  font-size: var(--t-cuerpo); line-height: var(--i-cuerpo);
+  font-size: var(--t-ui); line-height: var(--i-cuerpo);
   color: var(--texto-2); max-width: var(--medida-ancha);
 }
-.lectura .n {
-  font-variant-numeric: tabular-nums; font-weight: var(--p-bold);
-  color: var(--texto);
-  white-space: nowrap;
-}
+.lectura .n { font-weight: var(--p-semi); color: var(--texto); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lectura .n.negativo { color: var(--negativo); }
 .lectura .n.atencion { color: var(--atencion); }
 
 /* ---------------------------------------------------------- botones */
-/* Píldoras: el canto de un sticker. El primario es la cartulina, lo más claro
-   de la pantalla en oscuro y lo más oscuro en claro. */
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center;
   gap: var(--e-2);
   font-family: var(--sans); font-size: var(--t-ui);
-  font-weight: var(--p-semi);
+  font-weight: var(--p-medio);
   height: var(--h-control);
   padding: 0 var(--e-5);
   border-radius: 999px;
   border: 1px solid transparent;
   cursor: pointer; white-space: nowrap; text-decoration: none;
   transition: background var(--m-rapido), color var(--m-rapido),
-              border-color var(--m-rapido), transform var(--m-rapido);
+              border-color var(--m-rapido), box-shadow var(--m-base);
 }
-.btn:active:not(:disabled) { transform: translateY(1px); }
-.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
 
+/* El principal es blanco y, al acercarse el puntero, se deja atraer (el
+   Attract Button de Kokonut UI) y se enciende. */
 .btn-primary { background: var(--primario); color: var(--sobre-primario); border-color: var(--primario); }
-.btn-primary:hover:not(:disabled) { background: var(--primario-hover); border-color: var(--primario-hover); }
-
-.btn-secondary { background: transparent; color: var(--texto); border-color: var(--borde-control); }
-.btn-secondary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--texto) 7%, transparent);
-  border-color: var(--borde-control-hover);
+.btn-primary:hover:not(:disabled) {
+  background: var(--primario-hover); border-color: var(--primario-hover);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--luz) 22%, transparent), 0 10px 32px -8px var(--luz-halo);
 }
+
+.btn-secondary { background: var(--vidrio); color: var(--texto); border-color: var(--vidrio-borde); }
+.btn-secondary:hover:not(:disabled) { background: var(--vidrio-fuerte); border-color: var(--linea-fuerte); }
 
 .btn-ghost { background: transparent; color: var(--texto-2); border-color: transparent; padding-inline: var(--e-4); }
-.btn-ghost:hover:not(:disabled) { background: var(--acento-tenue); color: var(--texto); }
+.btn-ghost:hover:not(:disabled) { background: var(--vidrio); color: var(--texto); }
 
 .btn-danger { background: var(--mal-fondo); color: var(--negativo); border-color: transparent; }
 .btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--negativo) 22%, var(--panel)); }
@@ -478,6 +550,7 @@ button.step:hover .step-num { color: var(--texto); }
 .btn-lg { height: var(--h-grande); font-size: var(--t-cuerpo); padding: 0 var(--e-6); }
 .btn-sm { height: var(--h-denso); font-size: var(--t-micro); padding: 0 var(--e-4); }
 .btn-block { width: 100%; }
+.btn .ico { width: 15px; height: 15px; flex-basis: 15px; }
 
 .link-pie, .link-inline {
   background: none; border: none; padding: 0; font: inherit; cursor: pointer;
@@ -502,22 +575,60 @@ button.step:hover .step-num { color: var(--texto); }
   border: 1px solid var(--borde-control);
   border-radius: var(--r-control);
   padding: 0 var(--e-4);
-  transition: border-color var(--m-rapido), background var(--m-rapido), box-shadow var(--m-rapido);
+  transition: border-color var(--m-rapido), box-shadow var(--m-base), background var(--m-rapido);
 }
 .input:hover { border-color: var(--borde-control-hover); }
 .input:focus {
   outline: none;
   border-color: var(--acento);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 22%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--acento) 20%, transparent);
 }
 .input::placeholder { color: var(--texto-3); }
-.input-lg {
-  height: 54px; font-size: var(--t-cuerpo);
-  font-family: var(--mono); padding: 0 var(--e-5);
-  border-radius: var(--r-panel);
-}
 .input.error { border-color: var(--negativo); }
 .input:disabled { opacity: .6; cursor: not-allowed; }
+
+/* La cápsula del link: campo y botón en una pieza de vidrio. Con el foco, su
+   borde se vuelve una luz que gira (el borde de la entrada de IA de Kokonut
+   UI, hecho con un gradiente cónico). */
+@property --giro { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+.campo-link { margin-top: var(--e-6); max-width: 660px; }
+.capsula {
+  position: relative;
+  display: flex; align-items: center; gap: var(--e-2);
+  height: 64px; padding: 7px 7px 7px var(--e-5);
+  background: var(--vidrio);
+  border: 1px solid var(--borde-control);
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+          backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow: inset 0 1px 0 var(--vidrio-brillo);
+  transition: border-color var(--m-rapido), box-shadow var(--m-base);
+}
+.capsula::before {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px;
+  background: conic-gradient(from var(--giro), transparent 0 55%, var(--luz-viva) 75%, #FFFFFF 82%, var(--luz) 88%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0; transition: opacity var(--m-base);
+  pointer-events: none;
+}
+.capsula:hover { border-color: var(--borde-control-hover); }
+.capsula:focus-within {
+  border-color: color-mix(in srgb, var(--luz) 50%, transparent);
+  box-shadow: inset 0 1px 0 var(--vidrio-brillo);
+}
+.capsula:focus-within::before { opacity: 1; animation: girar 3.2s linear infinite; }
+@keyframes girar { to { --giro: 360deg; } }
+.capsula.error { border-color: var(--negativo); }
+.capsula .input-capsula {
+  flex: 1; min-width: 0; height: 100%;
+  padding: 0; border: none; background: transparent; box-shadow: none;
+  font-family: var(--mono); font-size: var(--t-cuerpo); letter-spacing: -0.01em;
+}
+.capsula .input-capsula:focus { box-shadow: none; }
+.capsula .btn { height: 50px; padding: 0 var(--e-5) 0 var(--e-6); flex: none; font-size: var(--t-cuerpo); }
+.opcion-codigos { margin-top: var(--e-5); max-width: 620px; }
 
 .row { display: flex; gap: var(--e-3); align-items: center; }
 .row-wrap { flex-wrap: wrap; }
@@ -531,16 +642,16 @@ button.step:hover .step-num { color: var(--texto); }
   border-radius: var(--r-casilla);
   background: transparent;
   cursor: pointer; position: relative;
-  transition: background var(--m-rapido), border-color var(--m-rapido), transform var(--m-rapido);
+  transition: background var(--m-rapido), border-color var(--m-rapido), box-shadow var(--m-base), transform var(--m-rapido);
 }
 .check input[type="checkbox"]:hover { border-color: var(--borde-control-hover); }
-.check input[type="checkbox"]:active { transform: scale(.92); }
+.check input[type="checkbox"]:active { transform: scale(.9); }
 .check input[type="checkbox"]:checked,
 .check input[type="checkbox"]:indeterminate {
-  background: var(--acento); border-color: var(--acento);
+  background: var(--luz-viva); border-color: var(--luz-viva);
 }
 .check input[type="checkbox"]:checked::after {
-  content: ""; position: absolute; left: 5px; top: 1.5px;
+  content: ""; position: absolute; left: 4.5px; top: 1px;
   width: 4.5px; height: 9px;
   border: solid var(--sobre-acento); border-width: 0 2px 2px 0;
   transform: rotate(45deg);
@@ -553,63 +664,63 @@ button.step:hover .step-num { color: var(--texto); }
 }
 .check input[type="checkbox"]:disabled { border-color: var(--borde); cursor: not-allowed; }
 .check-texto { font-size: var(--t-ui); line-height: var(--i-ui); color: var(--texto-2); }
-.check-texto strong { color: var(--texto); font-weight: var(--p-semi); }
+.check-texto strong { color: var(--texto); font-weight: var(--p-medio); }
 .check-texto .sub { display: block; color: var(--texto-2); margin-top: 2px; max-width: var(--medida); }
 
 /* ---------------------------------------------------------- opciones */
-/* Filas de una lista, no tres tarjetas iguales. La elegida lleva el tinte de
-   lo que está en curso. */
+/* Lo que puede llevar el paquete: placas de vidrio. La elegida se enciende. */
 
-.opciones {
-  border: 1px solid var(--borde);
-  border-radius: var(--r-panel);
-  overflow: hidden;
-}
+.opciones { display: grid; grid-template-columns: minmax(0, 1fr); }
 .opcion {
-  display: flex; align-items: flex-start; gap: var(--e-4);
-  padding: var(--e-5);
-  background: transparent;
-  border-top: 1px solid var(--borde);
+  position: relative;
+  display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: start; gap: var(--e-4);
+  padding: var(--e-5) var(--e-2);
+  border-top: 1px solid var(--borde-suave);
   cursor: pointer;
   transition: background var(--m-rapido);
 }
 .opcion:first-child { border-top: none; }
-.opcion:hover { background: var(--panel-alto); }
-.opcion.elegida { background: var(--acento-tenue); }
-.opcion.deshabilitada { cursor: not-allowed; }
+.opcion:hover { background: var(--vidrio); }
+.opcion.deshabilitada { cursor: not-allowed; opacity: .7; }
+.opcion.deshabilitada:hover { border-color: var(--borde-suave); }
 .opcion.deshabilitada .check-texto,
 .opcion.deshabilitada .check-texto strong,
 .opcion.deshabilitada .opcion-icono { color: var(--texto-3); }
-.opcion.deshabilitada:hover { background: transparent; }
 .opcion .check-texto strong { font-size: var(--t-cuerpo); }
 .opcion-icono {
-  display: inline-grid; place-items: center;
-  width: 36px; height: 36px; flex: 0 0 36px; margin-top: -6px;
-  border-radius: 50%; background: var(--panel-alto);
+  display: inline-grid; place-items: center; padding-top: 2px;
   color: var(--texto-3);
 }
-.opcion.elegida .opcion-icono { background: var(--acento); color: var(--sobre-acento); }
+.opcion-icono .ico { width: 20px; height: 20px; }
+.opcion.elegida .opcion-icono { color: var(--texto-acento); }
 
 /* ---------------------------------------------------------- segmentado */
-/* Una píldora partida. El tramo activo se invierte: es la pestaña elegida. */
+/* Una píldora de vidrio con un indicador que se desliza al tramo elegido (las
+   Swipe Tabs de Kokonut UI). Motion lo mueve; sin Motion, salta. */
 
 .segmented {
+  position: relative; isolation: isolate;
   display: inline-flex; gap: 2px; padding: 3px;
-  background: var(--panel-alto);
+  background: var(--vidrio);
   border: 1px solid var(--borde);
   border-radius: 999px;
+}
+.segmented .indicador {
+  position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 0; width: 0;
+  border-radius: 999px; background: var(--primario);
 }
 .segmented button {
   font-family: var(--sans); font-size: var(--t-ui); font-weight: var(--p-medio);
   color: var(--texto-2);
   background: transparent; border: none; border-radius: 999px;
   cursor: pointer; height: calc(var(--h-control) - 8px); padding: 0 var(--e-4);
-  transition: background var(--m-rapido), color var(--m-rapido);
+  transition: color var(--m-base);
 }
 .segmented button:hover { color: var(--texto); }
-.segmented button.activo { color: var(--panel); background: var(--texto); }
+.segmented button.activo { color: var(--sobre-primario); }
+/* Sin indicador (la cabecera), el tramo activo se pinta solo. */
+.segmented:not(:has(.indicador)) button.activo { background: var(--primario); }
 
-/* En la cabecera: los códigos de idioma, chicos y en mono, que son códigos. */
 .segmented-mini { padding: 2px; }
 .segmented-mini button {
   height: 28px; padding: 0 var(--e-3);
@@ -617,63 +728,50 @@ button.step:hover .step-num { color: var(--texto); }
   letter-spacing: var(--tracking-mono);
 }
 
-/* ---------------------------------------------------------- badges */
-/* Stickers: una píldora del tono, con su punto adelante. */
+/* ---------------------------------------------------------- estados */
 
 .badge {
-  display: inline-flex; align-items: center; gap: 6px;
-  height: 24px; padding: 0 10px 0 8px;
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 24px; padding: 0 10px 0 9px;
   border: none;
   border-radius: 999px;
   font-family: var(--sans); font-size: var(--t-micro);
-  font-weight: var(--p-semi);
+  font-weight: var(--p-medio);
   background: var(--panel-alto); color: var(--texto-2);
   white-space: nowrap;
 }
-/* El punto de cada estado es un sticker de la tira: lleno para lo que está
-   bien, rayado para lo que conviene confirmar o vino de otra fuente, aro
-   vacío para lo que falta. */
 .badge::before {
-  content: ""; width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%;
+  content: ""; width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%;
   background: currentColor;
 }
 .badges { display: inline-flex; flex-wrap: wrap; gap: var(--e-1); }
 .badge-ok     { background: var(--ok-fondo);   color: var(--positivo); }
 .badge-danger { background: var(--mal-fondo);  color: var(--negativo); }
 .badge-warn   { background: var(--warn-fondo); color: var(--atencion); }
-.badge-accent { background: var(--panel-alto); color: var(--texto-2); }
-/* Lo que falta y lo que está mal van con aro: lleno es sólo lo confirmado. */
 .badge-warn::before, .badge-danger::before { background: transparent; box-shadow: inset 0 0 0 1.4px currentColor; }
-.badge-accent::before {
-  background: repeating-linear-gradient(-45deg, currentColor 0 1.3px, transparent 1.3px 2.8px);
-  box-shadow: inset 0 0 0 1.3px currentColor;
-}
+.badge-accent { background: var(--panel-alto); color: var(--texto-2); }
+.badge-accent::before { background: var(--luz-tenue); }
 
 /* ---------------------------------------------------------- tabla */
-/* La fila es la unidad. Sin cebrado: hairlines sobre la batea, el número de
-   fila como eje, y la tira de stickers debajo de cada título. */
 
 .tabla-wrap { background: transparent; }
 table.tabla {
   width: 100%; border-collapse: separate; border-spacing: 0;
   font-size: var(--t-ui);
-  counter-reset: fila;
   table-layout: fixed;
 }
 .c-check   { width: var(--w-indice); }
 .c-exp     { width: var(--w-expandir); }
 .c-distrib { width: 15%; }
 .c-tipo    { width: 84px; }
-.c-anio    { width: 80px; }
-.c-upc     { width: 140px; }
+.c-anio    { width: 76px; }
+.c-upc     { width: 144px; }
 .c-estado  { width: 25%; }
-/* `top` negativo por el padding de `main`: el sticky se pega al borde del
-   área con padding. Todo con hijo directo, para no alcanzar la subtabla. */
 table.tabla > thead > tr > th {
   position: sticky; top: calc(-1 * var(--pad-main-arriba)); z-index: 2;
   background: var(--panel);
   text-align: left; padding: var(--e-3);
-  height: 42px;
+  height: 44px;
   border-bottom: 1px solid var(--borde);
   white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis;
@@ -694,9 +792,7 @@ table.tabla > thead > tr > th.td-num { text-align: right; }
 .orden-asc .ico, .orden-asc:hover .ico { opacity: 1; transform: rotate(-90deg); }
 .orden-desc .ico, .orden-desc:hover .ico { opacity: 1; transform: rotate(90deg); }
 
-table.tabla > tbody > tr:not(.fila-detalle) { counter-increment: fila; }
 table.tabla > tbody > tr[data-fila] { cursor: pointer; }
-
 table.tabla > tbody > tr > td {
   padding: var(--e-3);
   height: var(--h-fila);
@@ -707,30 +803,21 @@ table.tabla > tbody > tr > td {
 }
 table.tabla > tbody > tr:last-child > td { border-bottom: none; }
 table.tabla > tbody > tr[data-fila]:hover > td { background: var(--panel-alto); }
-/* La fila elegida: lo que va al paquete, con el tinte de lo que está en curso.
-   Como casi todo arranca elegido, lo que salta es la fila que no lo está. */
-table.tabla > tbody > tr.elegida > td { background: color-mix(in srgb, var(--acento) 7%, transparent); }
-table.tabla > tbody > tr.elegida:hover > td { background: color-mix(in srgb, var(--acento) 12%, transparent); }
+table.tabla > tbody > tr.elegida > td { background: color-mix(in srgb, var(--acento) 6%, transparent); }
+table.tabla > tbody > tr.elegida:hover > td { background: color-mix(in srgb, var(--acento) 11%, transparent); }
 
 .td-check { width: var(--w-indice); white-space: nowrap; }
 .td-check .check { vertical-align: middle; padding: var(--e-2); margin: calc(var(--e-2) * -1); }
-
 .td-exp { width: var(--w-expandir); }
 .td-num { text-align: right; font-variant-numeric: tabular-nums; }
-.celda-titulo { color: var(--texto); font-weight: var(--p-bold); font-size: var(--t-cuerpo); letter-spacing: -0.005em; }
+.celda-titulo { color: var(--texto); font-weight: var(--p-medio); font-size: var(--t-cuerpo); letter-spacing: -0.01em; }
 .celda-distrib { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--texto); }
 .apagado { color: var(--texto-3); }
 .celda-sub { font-size: var(--t-micro); color: var(--texto-3); margin-top: 2px; }
-/* El tipo de producto es un dato corto: va como rótulo. */
-.tipo {
-  font-family: var(--sans); font-size: var(--t-nano); font-weight: var(--p-semi);
-  letter-spacing: var(--tracking-rotulo); text-transform: uppercase;
-  color: var(--texto-3);
-}
 .leyenda {
   margin-top: var(--e-4); display: block;
   font-size: var(--t-dato); line-height: var(--i-cuerpo);
-  color: var(--texto-2); max-width: var(--medida-ancha);
+  color: var(--texto-3); max-width: var(--medida-ancha);
 }
 
 .btn-expandir {
@@ -740,14 +827,14 @@ table.tabla > tbody > tr.elegida:hover > td { background: color-mix(in srgb, var
   color: var(--texto-3); cursor: pointer;
   transition: color var(--m-rapido), background var(--m-rapido);
 }
-.btn-expandir:hover { color: var(--texto); background: var(--panel-alto); }
+.btn-expandir:hover { color: var(--texto); background: var(--vidrio); }
 .btn-expandir .ico { transition: transform var(--m-rapido); }
 .btn-expandir[aria-expanded="true"] .ico { transform: rotate(90deg); }
 
-tr.fila-detalle > td { background: var(--panel-alto); padding: 0 !important; height: auto; }
-/* Se despliega desde cero alto sólo al abrirse (`.recien`). */
+tr.fila-detalle > td { background: var(--negro-1); padding: 0 !important; height: auto; }
+[data-theme="claro"] tr.fila-detalle > td { background: var(--panel-alto); }
 .detalle-inner {
-  padding: var(--e-4) var(--e-3) var(--e-4) calc(var(--w-indice) + var(--w-expandir));
+  padding: var(--e-4) var(--e-3) var(--e-5) calc(var(--w-indice) + var(--w-expandir));
   display: grid; grid-template-rows: 1fr; opacity: 1;
   transition: grid-template-rows var(--m-base), opacity var(--m-base);
 }
@@ -756,13 +843,26 @@ tr.fila-detalle > td { background: var(--panel-alto); padding: 0 !important; hei
   .detalle-inner.recien { grid-template-rows: 0fr; opacity: 0; }
 }
 table.sub { width: 100%; border-collapse: collapse; font-size: var(--t-dato); }
-table.sub th { text-align: left; padding: 4px var(--e-3); }
+/* El tema manda en su fila: el título en el cuerpo de lectura y en el color
+   del texto; el código, la duración y las reproducciones, en mono chica y un
+   tono abajo. Todos los números en el mismo mono tabular. */
+table.sub td.celda-tema { font-size: var(--t-ui); color: var(--texto); }
+table.sub td.td-num { font-family: var(--mono); font-size: var(--t-dato); }
+
+/* Los valores no son rótulos: el tipo de lanzamiento y la evidencia de un
+   código van en sans, con su mayúscula normal. */
+.tipo { font-size: var(--t-micro); color: var(--texto-2); }
+.nivel { font-size: var(--t-micro); font-weight: var(--p-medio); color: var(--texto-2); }
+/* Lo que falta no es un código: «sin ISRC» en una celda mono se leía como
+   uno más. Va en sans, un tono abajo. */
+.mono .muted, .celda-codigo .muted, td.mono > .muted { font-family: var(--sans); font-size: var(--t-micro); color: var(--texto-3); }
+table.sub th { text-align: left; padding: 6px var(--e-3); }
 table.sub th.td-num { text-align: right; }
 table.sub td {
-  padding: 7px var(--e-3); border-top: 1px solid var(--borde-suave);
+  padding: 8px var(--e-3); border-top: 1px solid var(--borde-suave);
   color: var(--texto-2); height: auto;
 }
-table.sub tbody tr:hover td { background: color-mix(in srgb, var(--texto) 4%, transparent); }
+table.sub tbody tr:hover td { background: var(--vidrio); }
 
 /* ---------------------------------------------------------- alertas */
 
@@ -777,21 +877,21 @@ table.sub tbody tr:hover td { background: color-mix(in srgb, var(--texto) 4%, tr
   line-height: var(--i-ui);
 }
 .alerta + .alerta { margin-top: var(--e-3); }
-.card + .alerta { margin-top: var(--e-5); }
-.alerta + .card { margin-top: var(--e-6); }
 .alerta > div { min-width: 0; max-width: 72ch; }
 .alerta-icono { color: var(--texto-3); padding-top: 1px; }
-.alerta strong { color: var(--texto); font-weight: var(--p-semi); }
+.alerta strong { color: var(--texto); font-weight: var(--p-medio); }
 .alerta ol, .alerta ul { margin: var(--e-2) 0 0; padding-left: var(--e-5); line-height: 1.7; }
 .alerta li + li { margin-top: var(--e-1); }
+.escenario .alerta { margin-top: var(--e-5); background: var(--vidrio); border-color: var(--vidrio-borde); }
 
-.alerta-ok     { background: var(--ok-fondo);   border-color: transparent; color: var(--positivo); }
-.alerta-warn   { background: var(--warn-fondo); border-color: transparent; color: var(--atencion); }
-.alerta-danger { background: var(--mal-fondo);  border-color: transparent; color: var(--negativo); }
+/* El borde, un tono del mismo color: en claro el relleno solo casi no se
+   despega del lienzo. */
+.alerta-ok     { background: var(--ok-fondo);   border-color: color-mix(in srgb, var(--positivo) 28%, transparent); color: var(--positivo); }
+.alerta-warn   { background: var(--warn-fondo); border-color: color-mix(in srgb, var(--atencion) 30%, transparent); color: var(--atencion); }
+.alerta-danger { background: var(--mal-fondo);  border-color: color-mix(in srgb, var(--negativo) 28%, transparent); color: var(--negativo); }
 .alerta-ok strong, .alerta-warn strong, .alerta-danger strong,
 .alerta-ok .alerta-icono, .alerta-warn .alerta-icono, .alerta-danger .alerta-icono { color: inherit; }
 
-/* «Cómo se relevó»: lo que sólo informa, plegado en un renglón. */
 .relevamiento {
   border: 1px solid var(--borde-suave);
   background: var(--panel);
@@ -799,8 +899,6 @@ table.sub tbody tr:hover td { background: color-mix(in srgb, var(--texto) 4%, tr
   color: var(--texto-2);
   font-size: var(--t-ui); line-height: var(--i-ui);
 }
-.card + .relevamiento { margin-top: var(--e-5); }
-.alerta + .relevamiento, .relevamiento + .alerta { margin-top: var(--e-3); }
 .relevamiento > summary {
   display: flex; align-items: center; gap: var(--e-4);
   padding: var(--e-3) var(--e-5);
@@ -811,7 +909,7 @@ table.sub tbody tr:hover td { background: color-mix(in srgb, var(--texto) 4%, tr
 .relevamiento-datos { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; column-gap: var(--e-2); }
 .relevamiento-datos > span { white-space: nowrap; }
 .relevamiento-datos > span + span::before { content: "·"; margin-right: var(--e-2); color: var(--texto-3); }
-.relevamiento-datos strong { color: var(--texto); font-weight: var(--p-bold); font-variant-numeric: tabular-nums; }
+.relevamiento-datos strong { color: var(--texto); font-weight: var(--p-semi); font-variant-numeric: tabular-nums; }
 .relevamiento > summary .ico { flex: 0 0 auto; color: var(--texto-3); transition: transform var(--m-rapido); }
 .relevamiento[open] > summary .ico { transform: rotate(90deg); }
 .relevamiento > summary:hover .relevamiento-rotulo,
@@ -822,31 +920,40 @@ table.sub tbody tr:hover td { background: color-mix(in srgb, var(--texto) 4%, tr
   border-top: 1px solid var(--borde-suave);
 }
 .relevamiento-detalle li { padding-top: var(--e-3); max-width: var(--medida-ancha); }
-.relevamiento-detalle li strong { color: var(--texto); font-weight: var(--p-semi); }
+.relevamiento-detalle li strong { color: var(--texto); font-weight: var(--p-medio); }
 
 /* ---------------------------------------------------------- progreso */
-/* El momento con autoría de la app: la tira de marcas que se llena mientras
-   corre el trabajo, con los tres puntos del logo latiendo al lado. */
 
+.bloque-progreso { margin-top: var(--e-5); }
+.escenario-abajo > .bloque-progreso { margin-top: 0; }
+.bloque-progreso #progreso-mensaje { color: var(--texto); font-weight: var(--p-medio); }
+.bloque-progreso #progreso-pct {
+  font-family: var(--puntos); font-size: var(--t-numeral-chico); font-weight: var(--p-negro);
+  color: var(--luz-viva); letter-spacing: 0;
+}
+.bloque-progreso #progreso-pct .numeral-de {
+  font-family: var(--mono); font-size: var(--t-dato); font-weight: var(--p-medio);
+  color: var(--texto-2); text-shadow: none; margin-left: 2px;
+}
 .barra {
-  height: 18px;
-  background: color-mix(in srgb, var(--texto) 12%, transparent);
+  height: 12px;
+  background: var(--apagado);
   overflow: hidden;
-  -webkit-mask: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 7px);
-          mask: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 7px);
+  -webkit-mask: radial-gradient(circle, #000 3.4px, transparent 3.9px) 0 50% / 12px 12px repeat-x;
+          mask: radial-gradient(circle, #000 3.4px, transparent 3.9px) 0 50% / 12px 12px repeat-x;
 }
 .barra-fill {
   width: 100%; height: 100%;
-  background: var(--acento);
+  background: var(--luz-viva);
   transform: scaleX(0);
   transform-origin: left center;
   transition: transform var(--m-trabajo);
 }
 .log {
-  margin-top: var(--e-4);
-  min-height: 200px; max-height: calc(100vh - 420px); overflow-y: auto;
-  background: var(--panel); color: var(--texto-2);
-  border: 1px solid var(--borde-suave);
+  margin-top: var(--e-5);
+  min-height: 160px; max-height: calc(100vh - 520px); overflow-y: auto;
+  background: rgba(242, 243, 241, .03); color: var(--texto-2);
+  border: 1px solid var(--borde);
   border-radius: var(--r-panel);
   padding: var(--e-4) var(--e-5);
   font-family: var(--mono); font-size: var(--t-micro); line-height: 1.9;
@@ -855,13 +962,10 @@ table.sub tbody tr:hover td { background: color-mix(in srgb, var(--texto) 4%, tr
 .log .nueva { animation: aparecer-linea var(--m-base) both; }
 @keyframes aparecer-linea { from { opacity: 0; } }
 
-.bloque-progreso #progreso-mensaje { color: var(--texto); font-weight: var(--p-semi); }
-.bloque-progreso #progreso-pct { font-size: var(--t-dato); }
-
 .latido { display: inline-flex; gap: 3px; align-items: center; width: 21px; flex: 0 0 21px; }
 .latido i {
   width: 5px; height: 5px; border-radius: 50%;
-  background: var(--acento);
+  background: var(--luz-viva);
   animation: latido 1.1s ease-in-out infinite;
 }
 .latido i:nth-child(2) { animation-delay: .18s; }
@@ -873,44 +977,44 @@ table.sub tbody tr:hover td { background: color-mix(in srgb, var(--texto) 4%, tr
 .bloque-progreso.listo .ico-listo { display: block; animation: aparecer var(--m-base) both; }
 @keyframes aparecer { from { transform: scale(.6); opacity: 0; } }
 
-.esqueleto { background: var(--panel-alto); border-radius: var(--r-control); animation: latir 1.4s ease-in-out infinite; }
+.esqueleto { background: var(--panel); border-radius: var(--r-control); animation: latir 1.4s ease-in-out infinite; }
 .esqueleto + .esqueleto { margin-top: var(--e-3); }
 @keyframes latir { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
-.esq-ficha  { height: 190px; border-radius: var(--r-ficha); margin-bottom: var(--e-5); }
+.esq-escenario { height: 340px; border-radius: var(--r-escenario); }
 .esq-titulo { height: 44px; width: 55%; }
 .esq-linea  { height: 14px; width: 70%; margin-top: var(--e-4); }
 .esq-linea-corta { height: 14px; width: 40%; }
 .esq-etiqueta { height: 12px; width: 110px; }
-.esq-campo  { height: 54px; width: 100%; margin-top: var(--e-2); border-radius: var(--r-panel); }
-.esq-boton  { height: 46px; width: 180px; margin-top: var(--e-6); border-radius: 999px; }
+.esq-campo  { height: 64px; width: 100%; margin-top: var(--e-2); border-radius: 999px; }
+.esq-boton  { height: 52px; width: 180px; margin-top: var(--e-6); border-radius: 999px; }
 
 /* ---------------------------------------------------------- qué sigue */
 
 .pasos-siguientes {
-  margin: 0; padding-left: 1.3em;
+  margin: 0; padding-left: 1.4em;
   display: grid; gap: var(--e-3);
   color: var(--texto-2); max-width: 72ch;
 }
+.pasos-siguientes li::marker { font-family: var(--puntos); font-weight: var(--p-negro); color: var(--luz-viva); }
 .pasos-siguientes code { font-family: var(--mono); color: var(--texto); }
-.pasos-siguientes li::marker { font-weight: var(--p-negro); color: var(--acento); }
 
-/* ---------------------------------------------------------- barra de acción */
-/* Un dock que flota pegado al pie del área que scrollea: con quinientas
-   filas, «Continuar» al final de la tabla quedaba muy abajo. Es lo único que
-   flota de verdad, y por eso es lo único con sombra. */
+/* ---------------------------------------------------------- el dock */
+
 .barra-accion {
-  position: sticky; bottom: var(--e-3); z-index: 3;
+  position: sticky; bottom: var(--e-4); z-index: 3;
   margin-top: var(--e-6);
-  padding: var(--e-3) var(--e-3) var(--e-3) var(--e-5);
-  background: var(--panel);
-  border: 1px solid var(--borde);
+  padding: var(--e-2) var(--e-2) var(--e-2) var(--e-5);
+  background: color-mix(in srgb, var(--panel) 78%, transparent);
+  border: 1px solid var(--vidrio-borde);
   border-radius: 999px;
-  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .25);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+          backdrop-filter: blur(22px) saturate(1.4);
+  box-shadow: inset 0 1px 0 var(--vidrio-brillo), 0 20px 50px -18px rgba(0, 0, 0, .8), 0 2px 8px rgba(0, 0, 0, .3);
   display: flex; align-items: center; gap: var(--e-4);
   flex-wrap: wrap;
 }
 [data-theme="claro"] .barra-accion {
-  box-shadow: 0 10px 30px -10px rgba(20, 20, 20, .28), 0 2px 6px rgba(20, 20, 20, .08);
+  box-shadow: inset 0 1px 0 var(--vidrio-brillo), 0 20px 40px -20px rgba(14, 15, 16, .35), 0 2px 8px rgba(14, 15, 16, .06);
 }
 .barra-accion .ocultos {
   display: block; margin-top: var(--e-1);
@@ -918,7 +1022,7 @@ table.sub tbody tr:hover td { background: color-mix(in srgb, var(--texto) 4%, tr
   text-transform: none; letter-spacing: normal;
   color: var(--atencion);
 }
-.barra-accion .resumen strong { color: var(--texto); font-weight: var(--p-negro); font-size: 13px; letter-spacing: 0; }
+.barra-accion .resumen strong { color: var(--texto); font-weight: var(--p-semi); letter-spacing: 0; }
 .barra-accion .resumen.frase {
   font-family: var(--sans); font-size: var(--t-ui); font-weight: var(--p-regular);
   text-transform: none; letter-spacing: normal; color: var(--texto-2);
@@ -937,7 +1041,7 @@ details.acordeon { border-top: 1px solid var(--borde-suave); }
 details.acordeon:first-of-type { border-top: none; }
 details.acordeon > summary {
   cursor: pointer; padding: var(--e-4) 0;
-  font-size: var(--t-cuerpo); font-weight: var(--p-semi);
+  font-size: var(--t-cuerpo); font-weight: var(--p-medio);
   color: var(--texto);
   display: flex; align-items: center; gap: var(--e-3);
   list-style: none;
@@ -949,7 +1053,7 @@ details.acordeon > summary:hover { color: var(--acento-fuerte); }
 details.acordeon > summary .cuenta {
   display: inline-flex; align-items: center; height: 22px; padding: 0 9px;
   border-radius: 999px; background: var(--panel-alto);
-  font-family: var(--sans); font-size: var(--t-nano); font-weight: var(--p-semi);
+  font-family: var(--mono); font-size: var(--t-nano); font-weight: var(--p-medio);
   letter-spacing: var(--tracking-rotulo); text-transform: uppercase;
   color: var(--texto-3);
 }
@@ -963,7 +1067,7 @@ details.acordeon > summary .cuenta.negativo { background: var(--mal-fondo); colo
 /* ---------------------------------------------------------- estado vacío */
 
 .vacio { padding: var(--e-8) 0; max-width: 56ch; }
-.vacio h4 { margin-bottom: var(--e-2); color: var(--texto); font-size: var(--t-seccion); font-weight: var(--p-negro); letter-spacing: -0.02em; }
+.vacio h4 { margin-bottom: var(--e-2); color: var(--texto); font-size: var(--t-seccion); font-weight: var(--p-medio); }
 .vacio p { color: var(--texto-2); margin-bottom: var(--e-4); }
 
 /* ---------------------------------------------------------- pie */
@@ -985,12 +1089,10 @@ details.acordeon > summary .cuenta.negativo { background: var(--mal-fondo); colo
 /* ---------------------------------------------------------- documento largo */
 
 .doc { max-width: var(--ancho-lectura); }
-.doc-head { display: flex; align-items: center; gap: var(--e-4); margin-bottom: var(--e-5); }
-.doc-head h2 { margin: 0; }
 .doc h4 {
   margin: var(--e-6) 0 var(--e-3);
   font-family: var(--sans); font-size: var(--t-seccion);
-  color: var(--texto); font-weight: var(--p-bold);
+  color: var(--texto); font-weight: var(--p-medio);
   border-top: 1px solid var(--borde); padding-top: var(--e-4);
 }
 .doc p, .doc li {
@@ -1000,13 +1102,14 @@ details.acordeon > summary .cuenta.negativo { background: var(--mal-fondo); colo
 .doc p + p { margin-top: var(--e-3); }
 .doc ul, .doc ol { margin: var(--e-3) 0; padding-left: var(--e-5); }
 .doc li + li { margin-top: var(--e-2); }
-.doc strong { color: var(--texto); font-weight: var(--p-semi); }
+.doc strong { color: var(--texto); font-weight: var(--p-medio); }
 
 /* ---------------------------------------------------------- movimiento */
+/* La coreografía la hace Motion desde app.js. Sin Motion (o con movimiento
+   reducido), esta entrada mínima es la única. */
 
-/* Entrada de vista, sólo al cambiar de paso. */
-#pantalla.entrando > * { animation: entrar var(--m-base) both; }
-@keyframes entrar { from { opacity: 0; translate: 0 6px; } }
+html:not(.con-motion) #pantalla.entrando > * { animation: entrar var(--m-base) both; }
+@keyframes entrar { from { opacity: 0; translate: 0 8px; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -1033,22 +1136,14 @@ details.acordeon > summary .cuenta.negativo { background: var(--mal-fondo); colo
 }
 
 /* ---------------------------------------------------------- evidencia */
-/* Qué tan comprobado está un código, al lado del código: texto chico en
-   versalitas, y sólo lo que hay que mirar lleva color. */
 
-.nivel {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-family: var(--sans); font-size: var(--t-nano); font-weight: var(--p-semi);
-  letter-spacing: var(--tracking-rotulo); text-transform: uppercase;
-  color: var(--texto-3); white-space: nowrap; cursor: help;
-}
+.nivel { display: inline-flex; align-items: center; gap: var(--e-2); white-space: nowrap; cursor: help; }
 .nivel-neutro { color: var(--texto-2); }
 .nivel-warn   { color: var(--atencion); }
 .nivel-propio { color: var(--texto-acento); }
 .lectura-evidencia { margin-top: var(--e-2); font-size: var(--t-ui); line-height: var(--i-ui); color: var(--texto-2); }
 
 /* ---------------------------------------------------------- edición en el lugar */
-/* Las acciones sobre un código aparecen al pasar por la fila o al enfocarlas. */
 
 .celda-codigo { white-space: nowrap; }
 .accion-codigo {
@@ -1072,6 +1167,7 @@ table.sub tbody tr:hover .accion-codigo, .fila-upc:hover .accion-codigo,
 .fila-ficha .celda-codigo { white-space: normal; }
 .fila-ficha:hover .accion-codigo, .fila-orden .link-inline { opacity: 1; }
 .fila-orden .link-inline { margin-left: var(--e-1); font-size: inherit; }
+.fila-upc .rotulo { margin-right: var(--e-2); }
 
 .celda-numero { white-space: nowrap; }
 .mover { display: inline-flex; gap: 2px; margin-left: var(--e-2); vertical-align: middle; }
@@ -1084,16 +1180,15 @@ table.sub tbody tr:hover .accion-codigo, .fila-upc:hover .accion-codigo,
 .btn-mover:hover:not(:disabled) { color: var(--texto); border-color: var(--texto-3); }
 .btn-mover:disabled { opacity: 0 !important; cursor: default; }
 .sin-guardar { color: var(--atencion); align-self: center; font-size: var(--t-micro); }
-.fila-upc .rotulo { margin-right: var(--e-2); }
+.flecha-cambio { display: inline-block; vertical-align: -2px; color: var(--texto-3); margin: 0 var(--e-1); }
 
 /* ---------------------------------------------------------- herramientas */
 
-.herramientas { margin-top: var(--e-3); display: grid; gap: var(--e-3); }
-.herramientas + .seccion { margin-top: var(--e-5); }
+.herramientas { display: grid; gap: var(--e-3); }
 .panel-herramienta { padding: var(--e-5); }
 .panel-herramienta h3 { margin: 0 0 var(--e-2); color: var(--texto); font-size: var(--t-seccion); }
 .panel-herramienta > p { max-width: var(--medida-ancha); }
-.panel-herramienta .n { font-weight: var(--p-bold); color: var(--texto); font-variant-numeric: tabular-nums; }
+.panel-herramienta .n { font-weight: var(--p-semi); color: var(--texto); font-variant-numeric: tabular-nums; }
 
 .grupo-importacion { border-top: 1px solid var(--borde); padding: var(--e-3) 0; }
 .grupo-importacion:first-of-type { margin-top: var(--e-4); }
@@ -1110,14 +1205,13 @@ table.sub tbody tr:hover .accion-codigo, .fila-upc:hover .accion-codigo,
   padding: var(--e-2) 0; border-top: 1px solid var(--borde-suave);
   font-size: var(--t-dato); color: var(--texto-2);
 }
-.item-importacion strong { color: var(--texto); font-weight: var(--p-semi); }
+.item-importacion strong { color: var(--texto); font-weight: var(--p-medio); }
 .item-donde { overflow-wrap: anywhere; }
 .item-cambio .check-suelto { display: flex; margin: 0 0 var(--e-1); }
-.flecha-cambio { display: inline-block; vertical-align: -2px; color: var(--texto-3); margin: 0 var(--e-1); }
 
 .tabla-plantilla { max-height: 460px; overflow-y: auto; }
 .tabla-plantilla td { vertical-align: top; }
-.tabla-plantilla .col-plantilla { overflow-wrap: anywhere; color: var(--texto); font-weight: var(--p-semi); }
+.tabla-plantilla .col-plantilla { overflow-wrap: anywhere; color: var(--texto); font-weight: var(--p-medio); }
 .tabla-plantilla .mono { overflow-wrap: anywhere; }
 .tabla-plantilla .nota {
   display: block; margin-top: var(--e-1);
@@ -1131,7 +1225,7 @@ table.sub tbody tr:hover .accion-codigo, .fila-upc:hover .accion-codigo,
 .estado-plantilla p { margin: 0; }
 .estado-plantilla p + p, .avisos-plantilla { margin-top: var(--e-1); }
 .estado-plantilla strong, .estado-plantilla .n { color: var(--texto); }
-.estado-plantilla .n { font-weight: var(--p-bold); font-variant-numeric: tabular-nums; }
+.estado-plantilla .n { font-weight: var(--p-semi); font-variant-numeric: tabular-nums; }
 .estado-plantilla .link-inline { margin-left: var(--e-3); }
 .avisos-plantilla { padding-left: var(--e-5); color: var(--texto-2); }
 .sub-plantilla { display: block; margin-top: var(--e-1); color: var(--texto); }
@@ -1141,25 +1235,19 @@ table.sub tbody tr:hover .accion-codigo, .fila-upc:hover .accion-codigo,
 .tabla-comparacion .celda-sub { line-height: var(--i-ui); margin-top: var(--e-1); }
 
 /* ---------------------------------------------------------- ventana angosta */
-/* Esto es una app de escritorio: el ancho baja porque alguien achicó la
-   ventana. El chrome no se rompe, la ficha se apila, y la tabla sigue siendo
-   una tabla que scrollea en horizontal. */
 
-@media (max-width: 1080px) {
-  .ficha-catalogo, .ficha-entrada { grid-template-columns: minmax(0, 1fr); }
-  .lecturas { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--e-6); }
-  .leyenda-stickers { grid-column: 1 / -1; }
+@media (max-width: 1100px) {
+  .escenario-grilla:has(> .escenario-lado) { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 900px) {
-  :root { --pad-lateral: 16px; --t-vista: 38px; --t-numeral: 34px; }
+  :root { --pad-lateral: 16px; --t-vista: 40px; --t-entrada: 44px; --t-numeral: 42px; }
   .header-inner { height: auto; flex-wrap: wrap; padding-block: var(--e-3); gap: var(--e-3); }
   .stepper { order: 3; width: 100%; }
   .header-right { order: 2; margin-left: auto; }
-  .ficha { padding: var(--e-5); border-radius: var(--r-panel); }
-  .ficha-entrada h1 { font-size: var(--t-vista); }
-  .ficha h2 { font-size: var(--t-numeral); }
-  .lecturas { grid-template-columns: minmax(0, 1fr); }
+  .escenario { padding: var(--e-6) var(--e-5) var(--e-5); border-radius: var(--r-panel); }
+  .escenario h2 { font-size: var(--t-vista); }
+  .escenario-entrada { min-height: 0; }
   .barra-accion { gap: var(--e-3); border-radius: var(--r-panel); padding: var(--e-3); }
   .barra-accion .acciones { margin-left: 0; width: 100%; flex-wrap: wrap; }
   .tabla-wrap { overflow-x: auto; }
@@ -1170,21 +1258,25 @@ table.sub tbody tr:hover .accion-codigo, .fila-upc:hover .accion-codigo,
   .item-importacion .item-cambio { grid-column: 2; }
 }
 
-/* Más angosto todavía, el dock no puede tapar media ventana: botones chicos y
-   en un renglón. */
 @media (max-width: 600px) {
+  .lecturas-anillo { grid-template-columns: minmax(0, 1fr); }
+  .capsula { height: auto; flex-wrap: wrap; border-radius: var(--r-panel); padding: var(--e-3); }
+  .capsula .input-capsula { height: 40px; flex-basis: 100%; }
+  .capsula .btn { width: 100%; }
   .barra-accion { bottom: var(--e-2); padding: var(--e-2); }
-  /* Lo elegido se sigue viendo: es lo que «Continuar» lleva al paquete. */
-  .barra-accion .resumen { width: 100%; font-size: var(--t-nano); line-height: 1.3; padding-inline: var(--e-2); }
+  .barra-accion .resumen { width: 100%; padding-inline: var(--e-2); }
   .barra-accion .ocultos { display: none; }
   .barra-accion .acciones { flex-wrap: nowrap; }
-  .footer { padding-block: var(--e-1); }
-  .footer-inner { gap: var(--e-1) var(--e-3); }
   .barra-accion .acciones .btn { height: var(--h-denso); padding: 0 var(--e-3); font-size: var(--t-micro); }
   .barra-accion .acciones .btn-primary { margin-left: auto; }
-  .ficha-entrada h1 { font-size: var(--t-vista); }
   .step span:not(.step-num) { display: none; }
   .step.activo span:not(.step-num) { display: inline; }
-  .step { padding-right: 5px; }
-  .step.activo { padding-right: var(--e-4); }
+  .step + .step::before { width: 6px; margin-right: 2px; }
+  /* Los cuatro pasos tienen que entrar en 375 px: el paso 4 escondido detrás
+     de un desplazamiento lateral no avisa que existe. */
+  .stepper { gap: 2px; }
+  .step { padding: 0 var(--e-2); gap: 6px; }
+  .step.activo span:not(.step-num) { font-size: 10px; letter-spacing: 0; }
+  .footer { padding-block: var(--e-1); }
+  .footer-inner { gap: var(--e-1) var(--e-3); }
 }

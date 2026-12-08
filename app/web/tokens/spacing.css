@@ -1,12 +1,12 @@
 /* ============================================================
    Espaciado, forma y movimiento, DESIGN.md §5 y §7.
 
-   Base de 4. El aire grande va entre bloques, que es donde comunica, y la
-   densidad queda adentro de la tabla, que es donde se trabaja.
+   Base de 4. El aire grande va en el escenario, donde está la luz; la
+   densidad queda en la tabla, donde se trabaja.
 
-   Los radios son blandos, como el canto de una ficha o de una etiqueta: 10 en
-   controles, 16 en tarjetas, 22 en la ficha de cada vista. Lo que es un
-   sticker (los estados, los puntos de la tira) es redondo del todo.
+   Las formas son blandas y grandes, como una pantalla: 24 el escenario, 18
+   los paneles, 12 los controles, y lo que es una luz (los puntos, los
+   botones, los estados) es redondo del todo.
    ============================================================ */
 
 :root {
@@ -20,30 +20,30 @@
   --e-10: 64px;
 
   /* ---- Contenedores ---- */
-  --ancho-app:     1280px;
+  --ancho-app:     1320px;
   --ancho-lectura: 720px;
   --ancho-forma:   460px;
-  --pad-lateral:   32px;
+  --pad-lateral:   28px;
 
   /* ---- Forma ---- */
-  --r-marca:   999px;
-  --r-casilla: 5px;    /* la casilla de marcar: redonda sería un radio */
-  --r-control: 10px;
-  --r-panel:   16px;
-  --r-ficha:   22px;
+  --r-marca:     999px;
+  --r-casilla:   6px;
+  --r-control:   12px;
+  --r-panel:     18px;
+  --r-escenario: 26px;
 
   /* ---- Movimiento ---- */
-  --m-rapido: 100ms cubic-bezier(.2, 0, 0, 1);
-  --m-base:   180ms cubic-bezier(.2, 0, 0, 1);
-  --m-trabajo: 600ms cubic-bezier(.16, 1, .3, 1);
+  --m-rapido:  120ms cubic-bezier(.2, 0, 0, 1);
+  --m-base:    220ms cubic-bezier(.2, 0, 0, 1);
+  --m-trabajo: 700ms cubic-bezier(.16, 1, .3, 1);
 
   /* ---- Alturas de control ---- */
-  --h-denso:   30px;
-  --h-control: 38px;
-  --h-grande:  46px;
-  --h-fila:    60px;
+  --h-denso:   32px;
+  --h-control: 40px;
+  --h-grande:  52px;
+  --h-fila:    64px;
 
   /* ---- Columnas fijas de la tabla ---- */
-  --w-indice:   44px;
-  --w-expandir: 30px;
+  --w-indice:   48px;
+  --w-expandir: 32px;
 }

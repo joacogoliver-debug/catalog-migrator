@@ -735,7 +735,7 @@ points one way, which is why the core can be tested without a server.
 | `app/jobs.py` | Background jobs with progress and cancellation |
 | `app/web/` | The interface (html, css, js) |
 | `app/web/tokens/` | Palette, typography, spacing and shape |
-| `app/web/fonts/` | Public Sans and DM Mono, hosted locally |
+| `app/web/fonts/` | Funnel Sans, Funnel Display, Martian Mono and Doto, hosted locally |
 | `src/migrador/i18n.py`, `app/web/i18n.js` | The two translation catalogs, one per process |
 | `docs/marca/` | The logotype and its rules of use |
 | `src/migrador/version.py` | The version, written in a single place |
@@ -930,9 +930,16 @@ Security problems go privately, through the form pointed to by
   from [`fchavonet/full_stack-itunes_artwork_finder`](https://github.com/fchavonet/full_stack-itunes_artwork_finder).
 - The optional lossless audio module uses
   [`oskvr37/tiddl`](https://github.com/oskvr37/tiddl) (Apache 2.0) as a library.
-- Typefaces [Public Sans](https://github.com/uswds/public-sans) and
-  [DM Mono](https://github.com/googlefonts/dm-mono), both under the SIL Open Font
+- Typefaces [Funnel Sans and Funnel Display](https://github.com/Dicotype/Funnel),
+  [Martian Mono](https://github.com/evilmartians/mono) and
+  [Doto](https://github.com/oliverlalan/Doto), all three under the SIL Open Font
   License 1.1.
+- The interface's motion uses [Motion](https://motion.dev) (MIT), copied as a
+  single file into `app/web/vendor/` because the app requests nothing from
+  outside. Some components are hand-ported, without their React code, from
+  [Kokonut UI](https://kokonutui.com) (MIT: the glass card, the button that is
+  attracted to the pointer, the rotating border and the sliding indicator) and
+  from [Bklit](https://bklit.com) (MIT: the progress ring).
 - The interface icons are traced by hand from [Lucide](https://lucide.dev) (ISC
   license). The app declares a CSP that does not allow requesting anything from
   outside, so a CDN library was ruled out, and pulling in a whole one for thirteen

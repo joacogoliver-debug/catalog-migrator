@@ -730,7 +730,7 @@ un solo sentido, y por eso el núcleo se puede probar sin levantar un servidor.
 | `app/jobs.py` | Trabajos en segundo plano con progreso y cancelación |
 | `app/web/` | La interfaz (html, css, js) |
 | `app/web/tokens/` | Paleta, tipografía, espaciado y forma |
-| `app/web/fonts/` | Public Sans y DM Mono, hospedadas localmente |
+| `app/web/fonts/` | Funnel Sans, Funnel Display, Martian Mono y Doto, hospedadas localmente |
 | `src/migrador/i18n.py`, `app/web/i18n.js` | Los dos catálogos de traducción, uno por proceso |
 | `docs/marca/` | El logotipo y sus reglas de uso |
 | `src/migrador/version.py` | La versión, escrita en un solo lugar |
@@ -924,9 +924,16 @@ Los problemas de seguridad van en privado, por el formulario que indica
   [`fchavonet/full_stack-itunes_artwork_finder`](https://github.com/fchavonet/full_stack-itunes_artwork_finder).
 - El módulo opcional de audio lossless usa
   [`oskvr37/tiddl`](https://github.com/oskvr37/tiddl) (Apache 2.0) como librería.
-- Tipografías [Public Sans](https://github.com/uswds/public-sans) y
-  [DM Mono](https://github.com/googlefonts/dm-mono), las dos bajo SIL Open Font
+- Tipografías [Funnel Sans y Funnel Display](https://github.com/Dicotype/Funnel),
+  [Martian Mono](https://github.com/evilmartians/mono) y
+  [Doto](https://github.com/oliverlalan/Doto), las tres bajo SIL Open Font
   License 1.1.
+- El movimiento de la interfaz usa [Motion](https://motion.dev) (MIT), copiado
+  como un solo archivo en `app/web/vendor/` porque la app no pide nada afuera.
+  Algunos componentes están portados a mano, sin su código de React, de
+  [Kokonut UI](https://kokonutui.com) (MIT: la tarjeta de vidrio, el botón que
+  se deja atraer, el borde que gira y el indicador que se desliza) y de
+  [Bklit](https://bklit.com) (MIT: el anillo de progreso).
 - Los iconos de la interfaz son trazados a mano a partir de
   [Lucide](https://lucide.dev) (licencia ISC). La app declara una CSP que no
   permite pedir nada afuera, así que una librería por CDN estaba descartada y

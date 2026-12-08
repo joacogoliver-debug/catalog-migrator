@@ -68,6 +68,9 @@
 <!-- JavaScript sin frameworks ni CDN: la app se empaqueta como ejecutable y
      tiene que funcionar sin internet una vez abierta.
      i18n.js va primero: define T(), que app.js usa desde el primer render. -->
+<!-- Motion (motion.dev, MIT): la coreografía de la interfaz. Es un archivo
+     local, no un CDN: el ejecutable tiene que andar sin internet. -->
+<script src="vendor/motion.js"></script>
 <script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>

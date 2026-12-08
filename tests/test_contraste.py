@@ -158,30 +158,24 @@ def test_el_peor_par_escrito_es_el_que_se_mide(archivo, coma):
         assert numero in texto, f"{archivo} no dice {numero} para el tema {tema}"
 
 
-def _ficha(tema):
-    """Los roles que la ficha vuelve a declarar, sobre los del tema."""
+def _escenario(tema):
+    """Los roles que el escenario vuelve a declarar, sobre los del tema."""
     css = re.sub(r"/\*.*?\*/", "", open(COLORES, encoding="utf-8").read(), flags=re.S)
-    if tema == "oscuro":
-        m = re.search(r"\n\.ficha, \.step\.activo\s*\{(.*?)\}", css, re.S)
-    else:
-        claro = r'\[data-theme="claro"\] \.ficha, \[data-theme="claro"\] \.step\.activo'
-        m = re.search(claro + r"\s*\{(.*?)\}", css, re.S)
-    assert m, "colors.css cambió la forma del bloque de la ficha: el test tiene que seguirlo"
+    m = re.search(r"\n\.escenario\s*\{(.*?)\}", css, re.S)
+    assert m, "colors.css cambió la forma del bloque del escenario: el test tiene que seguirlo"
     return {**TEMAS[tema], **dict(re.findall(r"--([\w-]+)\s*:\s*([^;]+);", m.group(1)))}
 
 
 @pytest.mark.parametrize("tema", ["oscuro", "claro"])
-def test_adentro_de_la_ficha_el_texto_y_los_estados_se_leen(tema):
-    """La ficha invierte la paleta: cartulina en oscuro, grafito en claro. Lo
-    que cae encima (el titular, el resumen, un número en atención, el botón)
-    tiene que llegar a AA sobre ella, igual que en el resto de la app."""
-    t = _ficha(tema)
-    for token in ("texto", "texto-2", "texto-3", "negativo", "atencion", "positivo", "texto-acento"):
-        r = contraste(_hex(t, token), _hex(t, "panel"))
-        assert r >= 4.5, f"{tema}: --{token} sobre la ficha da {r:.2f}"
-    for token in ("texto", "texto-2", "texto-3"):
-        r = contraste(_hex(t, token), _hex(t, "panel-alto"))
-        assert r >= 4.5, f"{tema}: --{token} sobre el alto de la ficha da {r:.2f}"
-    assert contraste(_hex(t, "borde-control"), _hex(t, "panel")) >= 3
-    assert contraste(_hex(t, "primario"), _hex(t, "panel")) >= 3
+def test_adentro_del_escenario_el_texto_y_los_estados_se_leen(tema):
+    """El escenario es negro siempre, también con la página en claro. Lo que
+    cae encima (el título, las lecturas, un número en atención, el botón)
+    tiene que llegar a AA sobre su negro y sobre sus paneles."""
+    t = _escenario(tema)
+    for fondo in ("escenario", "panel", "panel-alto"):
+        for token in ("texto", "texto-2", "texto-3", "negativo", "atencion", "positivo", "texto-acento"):
+            r = contraste(_hex(t, token), _hex(t, fondo))
+            assert r >= 4.5, f"{tema}: --{token} sobre --{fondo} del escenario da {r:.2f}"
+        assert contraste(_hex(t, "borde-control"), _hex(t, fondo)) >= 3
+        assert contraste(_hex(t, "primario"), _hex(t, fondo)) >= 3
     assert contraste(_hex(t, "sobre-primario"), _hex(t, "primario")) >= 4.5

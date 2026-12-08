@@ -835,6 +835,19 @@ const TEXTOS = {
 
   /* ---------------------------------------------------------- títulos de hallazgo */
   /* ---- evidencia: qué tan comprobado está cada código ---- */
+  'matriz.aria': {
+    es: 'El catálogo como una matriz de luz: una columna por cada uno de los {n} lanzamientos, del más viejo al más nuevo, y un punto por tema.',
+    en: 'The catalog as a matrix of light: one column for each of the {n} releases, oldest to newest, and one dot per track.',
+  },
+  'matriz.pie': {
+    es: 'Una columna por lanzamiento, del más viejo al más nuevo. Tocá una para ir a su fila.',
+    en: 'One column per release, oldest to newest. Click one to jump to its row.',
+  },
+  'anillo.rotulo': { es: 'confirmados, de {n} temas', en: 'confirmed, of {n} tracks' },
+  'anillo.aria': {
+    es: 'El {pct} % de los {n} temas tiene su ISRC confirmado. El anillo de afuera es el ISRC; el de adentro, el UPC de cada lanzamiento.',
+    en: '{pct}% of the {n} tracks have a confirmed ISRC. The outer ring is the ISRC; the inner one, each release\'s UPC.',
+  },
   'tira.ok': { es: 'confirmado', en: 'confirmed' },
   'tira.propio': { es: 'cargado por vos', en: 'entered by you' },
   'tira.inferido': { es: 'de una sola fuente', en: 'single source' },

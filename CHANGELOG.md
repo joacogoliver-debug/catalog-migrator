@@ -80,18 +80,22 @@ Lo que cambió en cada versión publicada. Los números siguen
   El mapeo viaja en el relevamiento guardado, para no rehacerlo al reabrirlo.
 
 ### Mejorado
-- **La interfaz, rediseñada entera.** El mundo nuevo es el de una batea de
-  disquería que se está inventariando, con la misma paleta de siempre
-  (grafito, hueso y teal). El encabezado de cada vista es una ficha de
-  cartulina, con el título grande y, en el catálogo, dos lecturas: cuántos
-  ISRC y cuántos UPC hay, con una tira de marcas que separa lo confirmado de
-  lo que salió de una sola fuente y de lo que falta. Cada código lleva un
-  sticker con el mismo significado en todas partes: punto lleno es
-  confirmado, rayado es de una sola fuente, aro vacío es que falta. Cada
-  disco de la tabla tiene su tira, un sticker por tema, así se ve cuál falta
-  y no sólo cuántos. En tema claro la ficha se invierte a grafito. La barra de
-  progreso es una tira de marcas que se llena, y los botones de abajo flotan
-  en un dock. `docs/DESIGN.md` describe el sistema.
+- **La interfaz, rehecha desde cero.** La idea que la ordena es que la
+  certeza es luz: un código confirmado está encendido, uno que salió de una
+  sola fuente está tenue y uno que falta está apagado. Cada vista abre con un
+  escenario negro (también en tema claro) con una luz teal que cambia de lugar
+  según el paso. En el catálogo, un anillo dice qué parte de los ISRC está
+  confirmada, dos lecturas de vidrio cuentan ISRC y UPC con numerales de
+  matriz de puntos, y la matriz del catálogo muestra una columna por
+  lanzamiento y un punto por tema: tocar una columna lleva a su fila. La misma
+  luz se repite en cada fila de la tabla. Tipografías nuevas (Funnel Sans,
+  Funnel Display, Martian Mono y Doto) y movimiento con
+  [Motion](https://motion.dev): el escenario entra con resorte, los números
+  cuentan hasta su valor, el anillo se dibuja y la matriz se enciende en
+  cascada. Algunas piezas están portadas a mano de
+  [Kokonut UI](https://kokonutui.com) y [Bklit](https://bklit.com). Con
+  «reducir movimiento» del sistema, nada se anima. La paleta es la de
+  siempre. `docs/DESIGN.md` describe el sistema.
 - **El detalle de un producto ya no se pliega y se vuelve a abrir con cada
   corrección.** La animación de despliegue corría en cada cambio hecho adentro.
 - **Deezer deja de cortar los pedidos por exceso.** La app le pedía más rápido
